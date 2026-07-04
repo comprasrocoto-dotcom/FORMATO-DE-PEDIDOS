@@ -8,14 +8,16 @@
 
 // IMPORTANTE: si re-despliegas el Apps Script con otra URL, actualízala aquí
 // (es la misma que usan SheetsOrderForm.tsx y googleSheets.ts).
-import { APPS_SCRIPT_URL as ADMIN_ENDPOINT } from '../config';
+import { APPS_SCRIPT_URL as ADMIN_ENDPOINT, API_TOKEN } from '../config';
 
 async function postAdmin(payload: any): Promise<any> {
   try {
     const res = await fetch(ADMIN_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify(payload),
+      // v21 (seguridad): todas las operaciones admin viajan con el token
+      // compartido, ademas de la contraseña de admin (doble capa).
+      body: JSON.stringify({ ...payload, token: API_TOKEN }),
       redirect: 'follow',
     });
     const text = await res.text().catch(() => '');
