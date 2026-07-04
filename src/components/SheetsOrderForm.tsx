@@ -1,8 +1,16 @@
 // @ts-nocheck
 /**
  * ============================================================================
- *  SheetsOrderForm.tsx  ·  v39
+ *  SheetsOrderForm.tsx  ·  v40
  * ============================================================================
+ *  CAMBIO v39 -> v40 (FIX PERDIDA DE DATOS AL EDITAR EN HISTORICO):
+ *  - Al pulsar "Editar" en Historico de Pedidos, editDataDoc se inicializaba
+ *    solo con {nroFactura, tipoFactura, obsFactura}. Al guardar, se enviaba
+ *    fechaEntrega:'' y notaCredito:'' al backend, que sobreescribia las
+ *    columnas L y Q con vacio, BORRANDO datos ya registrados.
+ *  - Ahora se inicializa tambien con notaCredito y fechaEntrega actuales,
+ *    de modo que guardar sin tocarlos conserva sus valores.
+ *
  *  CAMBIO v38 -> v39 (FIX ZONA HORARIA COLOMBIA):
  *  - Se elimina el uso de new Date().toISOString() para generar la fecha del
  *    pedido, porque toISOString() devuelve la fecha en UTC (GMT+0). Como
@@ -851,7 +859,7 @@ export function HistorialDocumentado({ proveedoresMeta }) {
                         className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white shadow-sm flex-shrink-0 hover:opacity-90 transition-opacity" style={{background:'#1a3c6e'}}>
                         <Download className="w-3.5 h-3.5"/> CSV
                       </button>
-              <button onClick={function(e){ e.stopPropagation(); setEditandoDoc(p.nOrden); setEditDataDoc(function(prev){ var n=Object.assign({},prev); n[p.nOrden]={nroFactura:p.nroFactura||'',tipoFactura:p.tipoFactura||'',obsFactura:p.obsFactura||''}; return n; }); }}
+              <button onClick={function(e){ e.stopPropagation(); setEditandoDoc(p.nOrden); setEditDataDoc(function(prev){ var n=Object.assign({},prev); n[p.nOrden]={nroFactura:p.nroFactura||'',tipoFactura:p.tipoFactura||'',obsFactura:p.obsFactura||'',notaCredito:p.notaCredito||'',fechaEntrega:p.fechaEntrega||''}; return n; }); }}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white shadow-sm hover:opacity-90" style={{background:'#4f46e5'}}>
                 <Edit3 className="w-3 h-3"/> Editar
               </button>
