@@ -69,8 +69,25 @@ El backend reutiliza lo que ya existe en tu script: `ID_HOJA`, `corsOutput()` y 
 
 ## Seguridad (nota)
 
-El Web App está como “Cualquiera con el enlace”, así que la contraseña viaja en el
-cuerpo de cada petición y se valida server-side. Es razonable para una herramienta
-interna, pero **no** es seguridad de nivel bancario: cualquiera con la URL + la
-contraseña puede escribir. Si más adelante quieres endurecerlo, se puede pasar a tokens
-o a control de acceso por cuenta de Google.
+El Web App está como "Cualquiera con el enlace", así que la contraseña viaja en el
+cuerpo de cada petición y se valida server-side.
+
+**Desde el backend v21, el panel Admin tiene dos capas adicionales:**
+
+1. **Token compartido:** toda operación admin (`adminGetData`, `adminUpsert`,
+   `adminDelete`) debe incluir además el token de escritura (`API_TOKEN`). El
+   frontend lo envía automáticamente (`adminApi.ts` lo agrega en `postAdmin`);
+   ver la sección *Seguridad* del `README.md` principal para su configuración.
+   Sin token válido, la petición se rechaza con "No autorizado" **antes** de
+   siquiera evaluar la contraseña — esto neutraliza la fuerza bruta desde
+   afuera (quien no tenga la URL de la app en uso no puede ni intentar).
+2. **Anti fuerza bruta:** tras **5 contraseñas incorrectas**, el login admin se
+   bloquea **10 minutos** para todo el mundo (contador global en CacheService).
+   El mensaje es "Demasiados intentos fallidos. Espera 10 minutos." — si te
+   aparece a ti, espera y reintenta con la contraseña correcta; el contador se
+   limpia con el primer login exitoso.
+
+Con todo, sigue sin ser seguridad de nivel bancario: el token viaja en el bundle
+del frontend y cualquiera que use la app puede extraerlo con las DevTools. La
+mejora definitiva pendiente es control de acceso por cuenta de Google o
+autenticación de usuarios propia.
