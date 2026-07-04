@@ -333,7 +333,7 @@ export default function AjustePedidos() {
     var nls = nuevasLineasMap[g.nOrden] || [];
     for (var j = 0; j < nls.length; j++) {
       var nl = nls[j]; if (!nl.cantidad || nl.cantidad <= 0) continue;
-      try { var r2 = await appendPedido({ nOrden: g.nOrden, sede: g.sede, proveedor: g.proveedor, fecha: g.fecha, codigo: nl.codigo, articulo: nl.articulo, unidad: nl.unidad, cantidad: nl.cantidad, valorUnitario: nl.valorUnitario||0, modificadoPor, obsModificacion }); if (!r2.ok) errores++; } catch(e3) { errores++; }
+      try { var r2 = await appendPedido({ numeroOrden: String(g.nOrden), sede: g.sede, proveedor: g.proveedor, fecha: g.fecha, codigo: nl.codigo, articulo: nl.articulo, unidad: nl.unidad, cantidad: nl.cantidad, valorUnitario: nl.valorUnitario||0, modificadoPor, obsModificacion }); if (!r2.ok) errores++; } catch(e3) { errores++; }
     }
     setGuardando(false); setEditandoOrden(null); setCantidadesEdit({});
     setNuevasLineasMap(function(prev){ return Object.assign({},prev,{[g.nOrden]:[]}); });
