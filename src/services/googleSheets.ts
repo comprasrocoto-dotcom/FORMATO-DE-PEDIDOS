@@ -9,7 +9,7 @@
  * - v9: Agrega getProductosConMinMax para cargar productos con minimo/maximo por proveedor
  */
 
-import { APPS_SCRIPT_URL } from '../config';
+import { APPS_SCRIPT_URL, API_TOKEN } from '../config';
 
 let cachedDatos: any = null;
 let cacheTimestamp = 0;
@@ -177,7 +177,7 @@ export async function getSedes(): Promise<SedeSheet[]> {
 export async function getAllDatos(): Promise<any> { return fetchAllDatos(); }
 
 export async function appendPedido(pedido: PedidoRow): Promise<{ ok: boolean; error?: string }> {
-      const payload = { action:'appendPedido', nOrden:pedido.numeroOrden||'', fecha:pedido.fecha||'', sede:pedido.sede||'', proveedor:pedido.proveedor||'', codigo:pedido.codigo||'', insumo:pedido.articulo||'', unidad:pedido.unidad||'', cantidad:pedido.cantidad??0, correo:pedido.correoResponsable||'', responsable:pedido.responsable||'', observaciones:pedido.notas||'', medioPago:pedido.medioPago||'contado' };
+      const payload = { action:'appendPedido', token:API_TOKEN, nOrden:pedido.numeroOrden||'', fecha:pedido.fecha||'', sede:pedido.sede||'', proveedor:pedido.proveedor||'', codigo:pedido.codigo||'', insumo:pedido.articulo||'', unidad:pedido.unidad||'', cantidad:pedido.cantidad??0, correo:pedido.correoResponsable||'', responsable:pedido.responsable||'', observaciones:pedido.notas||'', medioPago:pedido.medioPago||'contado' };
       try {
               const res = await fetch(APPS_SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(payload), redirect:'follow' });
               const text = await res.text().catch(()=>'');
@@ -188,7 +188,7 @@ export async function appendPedido(pedido: PedidoRow): Promise<{ ok: boolean; er
 }
 
 export async function actualizarFactura(factura: FacturaRow): Promise<{ ok: boolean; error?: string }> {
-      const payload = { action:'actualizarFactura', nOrden:factura.nOrden||'', nroFactura:factura.nroFactura||'', tipoFactura:factura.tipoFactura||'contado', obsFactura:factura.obsFactura||'' , notaCredito:factura.notaCredito||'', fechaEntrega:factura.fechaEntrega||''};
+      const payload = { action:'actualizarFactura', token:API_TOKEN, nOrden:factura.nOrden||'', nroFactura:factura.nroFactura||'', tipoFactura:factura.tipoFactura||'contado', obsFactura:factura.obsFactura||'' , notaCredito:factura.notaCredito||'', fechaEntrega:factura.fechaEntrega||''};
       try {
               const res = await fetch(APPS_SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(payload), redirect:'follow' });
               const text = await res.text().catch(()=>'');
@@ -199,7 +199,7 @@ export async function actualizarFactura(factura: FacturaRow): Promise<{ ok: bool
 }
 
 export async function actualizarNumeroPedidoSistema(data: NumeroPedidoSistemaRow): Promise<{ ok: boolean; error?: string }> {
-      const payload = { action:'actualizarNumeroPedidoSistema', nOrden:data.nOrden||'', numeroPedidoSistema:data.numeroPedidoSistema||'' };
+      const payload = { action:'actualizarNumeroPedidoSistema', token:API_TOKEN, nOrden:data.nOrden||'', numeroPedidoSistema:data.numeroPedidoSistema||'' };
       try {
               const res = await fetch(APPS_SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(payload), redirect:'follow' });
               const text = await res.text().catch(()=>'');
@@ -210,7 +210,7 @@ export async function actualizarNumeroPedidoSistema(data: NumeroPedidoSistemaRow
 }
 
 export async function actualizarPedido(ajuste: AjustePedidoRow): Promise<{ ok: boolean; error?: string }> {
-      const payload = { action:'actualizarPedido', nOrden:ajuste.nOrden||'', codigo:ajuste.codigo||'', cantidad:ajuste.cantidad??0, modificadoPor:ajuste.modificadoPor||'', obsModificacion:ajuste.obsModificacion||'' };
+      const payload = { action:'actualizarPedido', token:API_TOKEN, nOrden:ajuste.nOrden||'', codigo:ajuste.codigo||'', cantidad:ajuste.cantidad??0, modificadoPor:ajuste.modificadoPor||'', obsModificacion:ajuste.obsModificacion||'' };
       try {
               const res = await fetch(APPS_SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(payload), redirect:'follow' });
               const text = await res.text().catch(()=>'');
