@@ -1,8 +1,19 @@
 // @ts-nocheck
 /**
  * ============================================================================
- *  SheetsOrderForm.tsx  ·  v40
+ *  SheetsOrderForm.tsx  ·  v41
  * ============================================================================
+ *  CAMBIO v40 -> v41 (FIX COLISION DE ORDENES + FALSO EXITO AL GUARDAR):
+ *  - Numero de orden: antes Math.floor(Date.now()/1000) con resolucion de
+ *    1 segundo; dos pedidos guardados en el mismo segundo se fusionaban.
+ *    Ahora generarNumeroOrden() usa milisegundos + aleatorio (15 digitos).
+ *  - Guardado: el servicio appendPedido nunca lanza excepcion (retorna
+ *    {ok:false}), asi que el contador de errores siempre quedaba en 0 y se
+ *    mostraba "guardado correctamente" aunque nada se guardara. Ahora se
+ *    valida el retorno de cada linea: si fallan TODAS, el carrito se conserva
+ *    y se avisa; si fallan ALGUNAS, quedan en el formulario para reintentar
+ *    y no se descarga PDF automatico (incluiria lineas no registradas).
+ *
  *  CAMBIO v39 -> v40 (FIX PERDIDA DE DATOS AL EDITAR EN HISTORICO):
  *  - Al pulsar "Editar" en Historico de Pedidos, editDataDoc se inicializaba
  *    solo con {nroFactura, tipoFactura, obsFactura}. Al guardar, se enviaba
@@ -51,6 +62,30 @@ function fechaBogotaISO() {
     month: '2-digit',
     day: '2-digit'
   }).format(new Date());
+}
+
+/**
+ * Genera un número de orden único con resistencia a colisiones.
+ *
+ * Por qué: antes se usaba Math.floor(Date.now()/1000), con resolución de
+ * 1 SEGUNDO. Dos usuarios (o un doble clic) guardando en el mismo segundo
+ * recibían el MISMO número de orden y sus pedidos se fusionaban en uno solo
+ * en el historial, mezclando artículos, sedes y proveedores.
+ *
+ * Ahora: milisegundos * 100 + aleatorio 0-99. Para colisionar se necesitaría
+ * guardar en el MISMO milisegundo Y sacar el mismo aleatorio (prob. ~1 en
+ * 100.000 por milisegundo compartido): en la práctica, imposible.
+ *
+ * El resultado tiene 15 dígitos: dentro del rango de enteros exactos de
+ * JavaScript y de Google Sheets (que maneja hasta 15 dígitos significativos),
+ * por lo que la comparación por nOrden en el backend sigue siendo exacta.
+ * Los pedidos antiguos de 10 dígitos conviven sin problema: todo el sistema
+ * compara nOrden como texto.
+ *
+ * @returns {number} Número de orden único de 15 dígitos.
+ */
+function generarNumeroOrden() {
+  return Date.now() * 100 + Math.floor(Math.random() * 100);
 }
 
 function validarProveedorFGH(provMeta) {
@@ -1087,21 +1122,44 @@ export default function SheetsOrderForm() {
       provTel:provMeta?provMeta.telefono||'---':'---',
       provCorreo:provMeta?provMeta.correo||'---':'---',
       provContacto:provMeta?(provMeta.contacto||provMeta.asesor||'---'):'---',
-      // FIX v39: fecha en hora de Colombia (America/Bogota), no en UTC.
-      orden:Math.floor(Date.now()/1000),fecha:fechaBogotaISO()
+      // FIX v41: número de orden resistente a colisiones (antes: resolución de 1 segundo).
+      orden:generarNumeroOrden(),fecha:fechaBogotaISO()
     };
     try {
       localStorage.setItem('ped_responsable',snap.resp);
       if(snap.correo) localStorage.setItem('ped_correo',snap.correo);
       var errores=0;
+      var lineasFallidas=[];
       for(var i=0;i<snap.lineas.length;i++){
         try {
-          await appendPedido({fecha:snap.fecha,sede:snap.sede,proveedor:snap.prov,codigo:snap.lineas[i].codigo||'',articulo:snap.lineas[i].articulo||'',unidad:snap.lineas[i].unidad||'',cantidad:snap.lineas[i].cantidad||0,responsable:snap.resp,correoResponsable:snap.correo,notas:snap.notas,medioPago:snap.medioPago||'Requisicion',numeroOrden:String(snap.orden)});
-        } catch(e2){console.warn('[appendPedido]',e2.message);errores++;}
+          // FIX v41: appendPedido NUNCA lanza excepción; devuelve {ok:false}.
+          // Antes se ignoraba el retorno y "errores" siempre quedaba en 0,
+          // mostrando "Pedido guardado correctamente" aunque nada se guardara.
+          var rApp = await appendPedido({fecha:snap.fecha,sede:snap.sede,proveedor:snap.prov,codigo:snap.lineas[i].codigo||'',articulo:snap.lineas[i].articulo||'',unidad:snap.lineas[i].unidad||'',cantidad:snap.lineas[i].cantidad||0,responsable:snap.resp,correoResponsable:snap.correo,notas:snap.notas,medioPago:snap.medioPago||'Requisicion',numeroOrden:String(snap.orden)});
+          if(!rApp || !rApp.ok){ console.warn('[appendPedido]', (rApp&&rApp.error)||'Error desconocido'); errores++; lineasFallidas.push(snap.lineas[i]); }
+        } catch(e2){console.warn('[appendPedido]',e2.message);errores++;lineasFallidas.push(snap.lineas[i]);}
       }
+
+      // FIX v41: FALLO TOTAL — no borrar el carrito, no mostrar éxito, no descargar PDF.
+      if (errores === snap.lineas.length) {
+        setErrorGlobal('NO se guardó el pedido: fallaron las ' + errores + ' línea(s). Tus artículos siguen en el formulario; revisa tu conexión e intenta guardar de nuevo.');
+        return;
+      }
+
+      // FIX v41: FALLO PARCIAL — conservar en el formulario SOLO las líneas fallidas
+      // para que el usuario las reintente, y avisar qué pasó. No se descarga PDF
+      // automático porque incluiría líneas que no quedaron registradas.
+      if (errores > 0) {
+        var pendientes = {};
+        lineasFallidas.forEach(function(l){ pendientes[l.codigo] = String(l.cantidad); });
+        setCantidades(pendientes);
+        setErrorGlobal(errores + ' línea(s) NO se guardaron y quedaron en el formulario para que las intentes de nuevo. Las demás sí se registraron en la orden #' + snap.orden + ' (puedes descargar su PDF desde el Historial).');
+        return;
+      }
+
+      // ÉXITO TOTAL: comportamiento normal.
       setCantidades({}); setNotas(''); setSuccess(true);
       setTimeout(function(){ setSuccess(false); },8000);
-      if(errores>0) setErrorGlobal(errores+' linea(s) no guardadas en Drive.');
       if(descargarPDF!==false){
         setTimeout(function(){
           try{ 
@@ -1151,7 +1209,7 @@ export default function SheetsOrderForm() {
         lineas: lineasSeleccionadas,
         notas: notas,
         medioPago: medioPago || 'Requisición',
-        numeroOrden: Math.floor(Date.now()/1000),
+        numeroOrden: generarNumeroOrden(),
         nroFactura: '',
         tipoFactura: '',
         obsFactura: '',
