@@ -1,8 +1,17 @@
 // @ts-nocheck
 /**
  * ============================================================================
- *  SheetsOrderForm.tsx  ·  v41
+ *  SheetsOrderForm.tsx  ·  v42
  * ============================================================================
+ *  CAMBIO v41 -> v42 (NUMERO DE ORDEN CORTO DE NUEVO):
+ *  - Los numeros de 15 digitos del v41 eran incomodos de leer y dictar.
+ *    Ahora generarNumeroOrden() cuenta segundos desde 2024-01-01 (no desde
+ *    1970) + 2 digitos aleatorios: vuelve a 10 DIGITOS, conservando la
+ *    proteccion contra fusion de pedidos (dos guardados en el mismo segundo
+ *    ya no chocan salvo 1 caso entre 100; antes chocaban siempre).
+ *  - Los numeros nuevos (79xxxxxxxx) nunca chocan con los historicos
+ *    (17xxxxxxxx) ni con los de 15 digitos creados durante el v41.
+ *
  *  CAMBIO v40 -> v41 (FIX COLISION DE ORDENES + FALSO EXITO AL GUARDAR):
  *  - Numero de orden: antes Math.floor(Date.now()/1000) con resolucion de
  *    1 segundo; dos pedidos guardados en el mismo segundo se fusionaban.
@@ -65,27 +74,29 @@ function fechaBogotaISO() {
 }
 
 /**
- * Genera un número de orden único con resistencia a colisiones.
+ * Genera un número de orden único de 10 DÍGITOS (mismo tamaño que los
+ * históricos) con resistencia a colisiones.
  *
- * Por qué: antes se usaba Math.floor(Date.now()/1000), con resolución de
- * 1 SEGUNDO. Dos usuarios (o un doble clic) guardando en el mismo segundo
- * recibían el MISMO número de orden y sus pedidos se fusionaban en uno solo
- * en el historial, mezclando artículos, sedes y proveedores.
+ * Cómo funciona: se cuentan los segundos desde el 2024-01-01 (en vez de desde
+ * 1970 como antes). Eso "libera" dígitos y permite agregar 2 dígitos
+ * aleatorios al final sin pasar de 10 dígitos en total.
  *
- * Ahora: milisegundos * 100 + aleatorio 0-99. Para colisionar se necesitaría
- * guardar en el MISMO milisegundo Y sacar el mismo aleatorio (prob. ~1 en
- * 100.000 por milisegundo compartido): en la práctica, imposible.
+ * Protección: antes, dos pedidos guardados en el mismo segundo recibían
+ * SIEMPRE el mismo número y se fusionaban en el historial. Ahora solo
+ * colisionarían si además coinciden los 2 dígitos aleatorios (1 entre 100).
+ * El doble clic del mismo usuario ya lo bloquea el estado `saving`.
  *
- * El resultado tiene 15 dígitos: dentro del rango de enteros exactos de
- * JavaScript y de Google Sheets (que maneja hasta 15 dígitos significativos),
- * por lo que la comparación por nOrden en el backend sigue siendo exacta.
- * Los pedidos antiguos de 10 dígitos conviven sin problema: todo el sistema
- * compara nOrden como texto.
+ * Rango: los números nuevos arrancan en ~7.9 mil millones (79xxxxxxxx), muy
+ * por encima de los históricos de ~1.78 mil millones (17xxxxxxxx), así que
+ * jamás pueden chocar numéricamente con un pedido antiguo. A partir de
+ * ~marzo de 2027 pasarán de forma natural a 11 dígitos (esperado, no error).
  *
- * @returns {number} Número de orden único de 15 dígitos.
+ * @returns {number} Número de orden único de 10 dígitos.
  */
 function generarNumeroOrden() {
-  return Date.now() * 100 + Math.floor(Math.random() * 100);
+  var EPOCH_2024 = 1704067200000; // 2024-01-01 00:00:00 UTC, en milisegundos
+  var segundos = Math.floor((Date.now() - EPOCH_2024) / 1000);
+  return segundos * 100 + Math.floor(Math.random() * 100);
 }
 
 function validarProveedorFGH(provMeta) {
