@@ -17,3 +17,18 @@
 export const APPS_SCRIPT_URL =
   (import.meta as any).env?.VITE_APPS_SCRIPT_URL ||
   'https://script.google.com/macros/s/AKfycbzlfjOyyYCGj5AaSTSclSTq3rEL3b8AB9en2LYKsbhmZ8P3goP9J15NC7QVt1ePgIAWCA/exec';
+
+// ============================================================================
+//  v21 (seguridad): token compartido que el backend valida en cada ESCRITURA.
+//
+//  1. Genera un valor largo aleatorio (ej: 48 caracteres hexadecimales).
+//  2. En Vercel: Settings → Environment Variables → VITE_API_TOKEN = <valor>
+//     y redespliega el frontend.
+//  3. En Apps Script: Configuración del proyecto → Propiedades del script →
+//     API_TOKEN = <EL MISMO VALOR>.
+//
+//  Mientras el backend no tenga su Script Property configurada, NO exige el
+//  token, así que el orden de despliegue es seguro (cero downtime).
+// ============================================================================
+export const API_TOKEN =
+  (import.meta as any).env?.VITE_API_TOKEN || '';
