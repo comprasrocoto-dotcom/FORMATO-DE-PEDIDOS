@@ -1,8 +1,21 @@
 // @ts-nocheck
 /**
  * ============================================================================
- *  SheetsOrderForm.tsx  ·  v43
+ *  SheetsOrderForm.tsx  ·  v44
  * ============================================================================
+ *  CAMBIO v43 -> v44 (BATCH + HISTORIAL PAGINADO) — requiere backend v22:
+ *  - Guardado en BATCH: todas las lineas del pedido viajan en UNA sola
+ *    peticion (appendPedidoBatch), atomica en el servidor. Si el backend aun
+ *    es v21, cae automaticamente al modo linea por linea (fallback), asi que
+ *    el orden de despliegue es indiferente.
+ *  - Historial compartido con cache de 60s: HistorialPedidos e
+ *    HistorialDocumentado ya no descargan cada uno el historial completo.
+ *    El backend v22 devuelve por defecto los ultimos 90 dias MAS todos los
+ *    pendientes de documentar (estos van SIEMPRE, sin importar antiguedad).
+ *    El Historico muestra "ultimos 90 dias" con boton "Cargar todo".
+ *  - Eliminado el codigo muerto idBusq (descargaba el historial completo por
+ *    cada tecleo, sin UI conectada).
+ *
  *  CAMBIO v42 -> v43 (RESTAURAR NUMERACION ORIGINAL):
  *  - Por decision del negocio, generarNumeroOrden() vuelve a la logica
  *    original: segundos Unix (10 digitos, formato 1783xxxxxx) que continua
@@ -52,7 +65,7 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import { ShoppingCart, User, Truck, RefreshCw, Save, Download, AlertCircle, CheckCircle, Search, Filter, FileText, Edit3, Archive } from 'lucide-react';
-import { getProveedorSheetNames,  getProveedores,  getProductosByProveedor, getProductosConMinMax,  getSubfamiliasByProveedor,  getSedes,  appendPedido, invalidarCache, actualizarFactura, actualizarNumeroPedidoSistema, getAllDatos} from '../services/googleSheets';
+import { getProveedorSheetNames,  getProveedores,  getProductosByProveedor, getProductosConMinMax,  getSubfamiliasByProveedor,  getSedes,  appendPedido, appendPedidoBatch, invalidarCache, actualizarFactura, actualizarNumeroPedidoSistema, getAllDatos} from '../services/googleSheets';
 import { generarPDF } from '../utils/pdfGenerator';
 
 import { APPS_SCRIPT_URL as ENDPOINT } from '../config';
@@ -102,6 +115,30 @@ function fechaBogotaISO() {
  */
 function generarNumeroOrden() {
   return Math.floor(Date.now() / 1000);
+}
+
+/**
+ * v44: cache compartido del historial. HistorialPedidos e HistorialDocumentado
+ * consumian cada uno su propia descarga COMPLETA de getHistorial; ahora
+ * comparten una sola respuesta durante 60 segundos. force=true (boton
+ * Actualizar y recargas tras guardar) salta el cache; un `desde` explicito
+ * ('all' o fecha) tambien lo salta porque pide un rango distinto.
+ * El backend v22 devuelve por defecto los ultimos 90 dias MAS todos los
+ * pedidos pendientes de documentar (esos van siempre, sin importar edad).
+ */
+var _histCache = { data: null, ts: 0 };
+async function fetchHistorialCompartido(force, desde) {
+  var ahora = Date.now();
+  if (!force && !desde && _histCache.data && (ahora - _histCache.ts) < 60000) {
+    return _histCache.data;
+  }
+  var url = ENDPOINT + '?action=getHistorial' + (desde ? '&desde=' + encodeURIComponent(desde) : '');
+  var res = await fetch(url, { redirect: 'follow' });
+  if (!res.ok) throw new Error('Error HTTP ' + res.status);
+  var data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Error cargando historial.');
+  if (!desde) { _histCache.data = data; _histCache.ts = ahora; }
+  return data;
 }
 
 function validarProveedorFGH(provMeta) {
@@ -199,10 +236,6 @@ function HistorialPedidos({ proveedoresMeta }) {
   var [filtroEstadoDoc, setFiltroEstadoDoc] = useState('todos');
   var [editandoFactura, setEditandoFactura] = useState(null);
   var [facturaData, setFacturaData] = useState({});
-  var [idBusq, setIdBusq] = useState('');
-  var [idResultado, setIdResultado] = useState(null);
-  var [idBuscando, setIdBuscando] = useState(false);
-  var [idErr, setIdErr] = useState('');
   var [editandoNPS, setEditandoNPS] = useState(null);
   var [npsData, setNpsData] = useState({});
   var [guardandoNPS, setGuardandoNPS] = useState(false);
@@ -212,31 +245,15 @@ function HistorialPedidos({ proveedoresMeta }) {
 
   useEffect(function() { cargarHistorial(); }, []);
 
-  useEffect(function() {
-    if (!idBusq.trim()) { setIdResultado(null); setIdErr(''); return; }
-    var id = idBusq.trim();
-    setIdBuscando(true); setIdResultado(null); setIdErr('');
-    (async function() {
-      try {
-        var res = await fetch(ENDPOINT + '?action=getHistorial', { redirect: 'follow' });
-        if (!res.ok) { setIdErr('Error HTTP ' + res.status); return; }
-        var data = await res.json();
-        if (!data.ok) { setIdErr(data.error || 'Error consultando historial.'); return; }
-        var rows = (data.rows || []).filter(function(r) { return Array.isArray(r) && String(r[0]||'') === id; });
-        if (rows.length === 0) { setIdResultado([]); return; }
-        setIdResultado(rows);
-      } catch(e) { setIdErr('Error: ' + (e.message||'Error de red')); }
-      finally { setIdBuscando(false); }
-    })();
-  }, [idBusq]);
+  // v44: eliminado el bloque muerto 'idBusq' (estado + efecto sin UI conectada
+  // que descargaba el historial completo por cada cambio).
 
-  async function cargarHistorial() {
+  async function cargarHistorial(force) {
     setCargando(true); setErr('');
     try {
-      var res = await fetch(ENDPOINT + '?action=getHistorial', { redirect: 'follow' });
-      if (!res.ok) { setErr('Error HTTP ' + res.status); return; }
-      var data = await res.json();
-      if (!data.ok) { setErr(data.error || 'Error cargando historial.'); return; }
+      // v44: descarga compartida con cache (el backend v22 incluye SIEMPRE
+      // todos los pendientes, asi que esta lista nunca pierde pedidos viejos).
+      var data = await fetchHistorialCompartido(force === true);
       var rows = data.rows || [];
 
       // Mapa { COD: unidad } resuelto por el backend (VLOOKUP BASE DE COMPRAS A->D).
@@ -302,7 +319,7 @@ function HistorialPedidos({ proveedoresMeta }) {
     try {
       await actualizarFactura({ nOrden, nroFactura: fd.nroFactura||'', tipoFactura: fd.tipoFactura||'', obsFactura: fd.obsFactura||'', notaCredito: fd.notaCredito||'', fechaEntrega: fd.fechaEntrega||'' });
       setEditandoFactura(null);
-      await cargarHistorial();
+      await cargarHistorial(true);
     } catch(e) { alert('Error guardando factura: ' + (e.message||'Error')); }
   }
 
@@ -317,7 +334,7 @@ function HistorialPedidos({ proveedoresMeta }) {
         return;
       }
             setEditandoNPS(null);
-            await cargarHistorial();
+            await cargarHistorial(true);
     } catch(e) { alert('Error: ' + (e.message||'Error de red')); }
     finally { setGuardandoNPS(false); }
   }
@@ -354,7 +371,7 @@ function HistorialPedidos({ proveedoresMeta }) {
             <div className="text-blue-300 text-xs">{cargando ? 'Cargando...' : pedidos.length + ' ordenes pendientes de documentar'}</div>
           </div>
         </div>
-        <button onClick={cargarHistorial} disabled={cargando}
+        <button onClick={function(){ cargarHistorial(true); }} disabled={cargando}
           className="flex items-center gap-1.5 text-xs text-blue-200 hover:text-white bg-white/10 hover:bg-white/20 rounded-lg px-3 py-1.5 transition-all disabled:opacity-50">
           <RefreshCw className={"w-3.5 h-3.5 " + (cargando?'animate-spin':'')}/>{cargando?'Cargando...':'Actualizar'}
         </button>
@@ -614,13 +631,16 @@ export function HistorialDocumentado({ proveedoresMeta }) {
 
   useEffect(function() { cargarDocumentados(); }, []);
 
-  async function cargarDocumentados() {
+  // v44: por defecto muestra los ultimos 90 dias (lo que devuelve el backend
+  // v22); el boton "Cargar todo" pide el historial completo con ?desde=all.
+  var [histCompleto, setHistCompleto] = useState(false);
+
+  async function cargarDocumentados(force, todo) {
     setCargando(true); setErr(''); setPedidos([]);
     try {
-      var res = await fetch(ENDPOINT + '?action=getHistorial', { redirect: 'follow' });
-      if (!res.ok) { setErr('Error HTTP ' + res.status); return; }
-      var data = await res.json();
-      if (!data.ok) { setErr(data.error || 'Error cargando historial.'); return; }
+      var pedirTodo = todo === true || (todo === undefined && histCompleto);
+      var data = await fetchHistorialCompartido(force === true, pedirTodo ? 'all' : undefined);
+      if (todo === true) setHistCompleto(true);
       var rows = data.rows || [];
 
       // Mapa { COD: unidad } resuelto por el backend (VLOOKUP BASE DE COMPRAS A->D).
@@ -684,7 +704,7 @@ export function HistorialDocumentado({ proveedoresMeta }) {
       }
       setEditandoDoc(null);
       invalidarCache();
-      await cargarDocumentados();
+      await cargarDocumentados(true);
     } catch(e) { alert('Error: ' + e.message); }
     finally { setGuardandoDoc(false); }
   }
@@ -756,10 +776,15 @@ export function HistorialDocumentado({ proveedoresMeta }) {
           <Archive className="w-5 h-5 text-green-300"/>
           <div>
             <div className="text-white font-bold text-sm">Histórico de Pedidos</div>
-            <div className="text-green-300 text-xs">{cargando ? 'Cargando...' : pedidos.length + ' pedidos con número de sistema asignado'}</div>
+            <div className="text-green-300 text-xs">{cargando ? 'Cargando...' : pedidos.length + ' pedidos con número de sistema asignado' + (histCompleto ? ' · histórico completo' : ' · últimos 90 días')}
+              {!cargando && !histCompleto && (
+                <button onClick={function(e){ e.stopPropagation(); cargarDocumentados(true, true); }}
+                  className="ml-2 underline text-green-200 hover:text-white">Cargar todo</button>
+              )}
+            </div>
           </div>
         </div>
-        <button onClick={cargarDocumentados} disabled={cargando}
+        <button onClick={function(){ cargarDocumentados(true); }} disabled={cargando}
           className="flex items-center gap-1.5 text-xs text-green-200 hover:text-white bg-white/10 hover:bg-white/20 rounded-lg px-3 py-1.5 transition-all disabled:opacity-50">
           <RefreshCw className={"w-3.5 h-3.5 " + (cargando?'animate-spin':'')}/>{cargando?'Cargando...':'Actualizar'}
         </button>
@@ -1146,14 +1171,40 @@ export default function SheetsOrderForm() {
       if(snap.correo) localStorage.setItem('ped_correo',snap.correo);
       var errores=0;
       var lineasFallidas=[];
-      for(var i=0;i<snap.lineas.length;i++){
-        try {
-          // FIX v41: appendPedido NUNCA lanza excepción; devuelve {ok:false}.
-          // Antes se ignoraba el retorno y "errores" siempre quedaba en 0,
-          // mostrando "Pedido guardado correctamente" aunque nada se guardara.
-          var rApp = await appendPedido({fecha:snap.fecha,sede:snap.sede,proveedor:snap.prov,codigo:snap.lineas[i].codigo||'',articulo:snap.lineas[i].articulo||'',unidad:snap.lineas[i].unidad||'',cantidad:snap.lineas[i].cantidad||0,responsable:snap.resp,correoResponsable:snap.correo,notas:snap.notas,medioPago:snap.medioPago||'Requisicion',numeroOrden:String(snap.orden)});
-          if(!rApp || !rApp.ok){ console.warn('[appendPedido]', (rApp&&rApp.error)||'Error desconocido'); errores++; lineasFallidas.push(snap.lineas[i]); }
-        } catch(e2){console.warn('[appendPedido]',e2.message);errores++;lineasFallidas.push(snap.lineas[i]);}
+
+      // v44: GUARDADO EN BATCH — todas las líneas en UNA sola petición,
+      // atómica en el backend (o se registran todas o ninguna). Antes: una
+      // petición HTTP por línea (25 artículos = 25 llamadas secuenciales).
+      var rBatch = null;
+      try {
+        rBatch = await appendPedidoBatch({
+          numeroOrden: String(snap.orden), fecha: snap.fecha, sede: snap.sede,
+          proveedor: snap.prov, responsable: snap.resp, correoResponsable: snap.correo,
+          notas: snap.notas, medioPago: snap.medioPago || 'Requisicion',
+          lineas: snap.lineas.map(function(l){ return { codigo: l.codigo || '', articulo: l.articulo || '', cantidad: l.cantidad || 0 }; })
+        });
+      } catch(eB) { rBatch = { ok: false, error: (eB && eB.message) || 'Error de red' }; }
+
+      if (rBatch && rBatch.ok) {
+        // Batch exitoso: nada falló (es atómico).
+      } else if (rBatch && /accion desconocida/i.test(String(rBatch.error || ''))) {
+        // FALLBACK: el backend aún es v21 (sin batch). Se usa el modo clásico
+        // línea por línea con la validación del v41. Esto hace que el orden de
+        // despliegue frontend/backend sea indiferente.
+        console.warn('[handleGuardar] Backend sin appendPedidoBatch; usando modo línea por línea.');
+        for(var i=0;i<snap.lineas.length;i++){
+          try {
+            // FIX v41: appendPedido NUNCA lanza excepción; devuelve {ok:false}.
+            var rApp = await appendPedido({fecha:snap.fecha,sede:snap.sede,proveedor:snap.prov,codigo:snap.lineas[i].codigo||'',articulo:snap.lineas[i].articulo||'',unidad:snap.lineas[i].unidad||'',cantidad:snap.lineas[i].cantidad||0,responsable:snap.resp,correoResponsable:snap.correo,notas:snap.notas,medioPago:snap.medioPago||'Requisicion',numeroOrden:String(snap.orden)});
+            if(!rApp || !rApp.ok){ console.warn('[appendPedido]', (rApp&&rApp.error)||'Error desconocido'); errores++; lineasFallidas.push(snap.lineas[i]); }
+          } catch(e2){console.warn('[appendPedido]',e2.message);errores++;lineasFallidas.push(snap.lineas[i]);}
+        }
+      } else {
+        // Batch rechazado por otra causa (red caída, token, validación):
+        // como es atómico, NADA quedó escrito -> fallo total.
+        console.warn('[appendPedidoBatch]', (rBatch && rBatch.error) || 'Error desconocido');
+        errores = snap.lineas.length;
+        lineasFallidas = snap.lineas.slice();
       }
 
       // FIX v41: FALLO TOTAL — no borrar el carrito, no mostrar éxito, no descargar PDF.
