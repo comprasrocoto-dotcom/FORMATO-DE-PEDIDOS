@@ -1,4 +1,4 @@
-# Sistema de Pedidos - Compras Rocoto (InsumoMaster)
+# Sistema de Pedidos - Compras Rocoto & Arrebatao (InsumoMaster)
 
 Aplicacion web de gestion de pedidos de compra para Restaurantes Rocoto.
 Los datos viven en Google Sheets y se acceden a traves de un backend en Google Apps Script.
@@ -6,8 +6,8 @@ La aplicacion se construye con Vite + React y se despliega en Vercel.
 
 URL de produccion: https://formato-de-pedidos.vercel.app
 
-Versiones actuales: frontend `SheetsOrderForm.tsx v41` · backend Apps Script `v21`
-(verificable abriendo la URL `/exec` del Apps Script en el navegador: debe responder `"version": 21`).
+Versiones actuales: frontend `SheetsOrderForm.tsx v45` · backend Apps Script `v22`
+(verificable abriendo la URL `/exec` del Apps Script en el navegador: debe responder `"version": 22`).
 
 ## Arquitectura del Sistema
 
@@ -32,7 +32,7 @@ La aplicacion NO usa la Google Sheets API directa, ni Firebase en su flujo actua
 ## Modulos (pestanas de la app)
 
 - Pedido desde Drive: crea pedidos leyendo proveedores, sedes y productos desde el Sheet (via Apps Script). Genera un PDF de orden de compra y guarda el pedido en el Sheet.
-- Historico de Pedidos: consulta los pedidos registrados, con filtros por sede y busqueda.
+- Historico de Pedidos: consulta los pedidos registrados, con filtros por sede y busqueda. Desde v44 muestra por defecto los ultimos 90 dias, con boton "Cargar todo" para el historial completo. La lista de PENDIENTES de documentar siempre esta completa (los pendientes se incluyen sin importar antiguedad).
 - Ajuste de Pedidos: edita cantidades y datos de pedidos existentes.
 - Admin: gestion de ARTICULOS, PROVEEDORES y CATALOGO_COMPRAS (ver `README_ADMIN.md`).
 
@@ -90,7 +90,7 @@ Requisitos de configuracion del proyecto de Apps Script:
   Equivalente en `appsscript.json`: `{ "timeZone": "America/Bogota", ... }`.
 - **Script Property `API_TOKEN`** (para activar la proteccion de escrituras): Configuracion del proyecto > Propiedades del script > `API_TOKEN` = el mismo valor que `VITE_API_TOKEN` en Vercel.
 
-## Seguridad (backend v21)
+## Seguridad (backend v21+)
 
 ### Token compartido para escrituras
 
@@ -157,12 +157,16 @@ el backend).
 | v39 | FIX zona horaria: la fecha del pedido se generaba con `toISOString()` (UTC), asi que desde la tarde/noche los pedidos quedaban con fecha del dia siguiente. Ahora `fechaBogotaISO()` fuerza `America/Bogota`. |
 | v40 | FIX perdida de datos: el boton Editar del Historico inicializaba el formulario sin `fechaEntrega` ni `notaCredito`; al guardar, esas columnas (L y Q) se sobreescribian con vacio. Ahora se inicializan con los valores actuales. En `AjustePedidos.tsx`, las lineas nuevas se enviaban con la propiedad `nOrden` en lugar de `numeroOrden` y quedaban huerfanas (columna A vacia); corregido. |
 | v41 | FIX colision de ordenes: el numero de orden usaba resolucion de 1 segundo y dos pedidos simultaneos se fusionaban; ahora `generarNumeroOrden()` usa milisegundos + aleatorio (15 digitos, entero exacto en Sheets). FIX falso exito: el servicio `appendPedido` nunca lanza excepcion, asi que el contador de errores siempre era 0 y se mostraba "guardado correctamente" aunque nada se guardara; ahora se valida el retorno linea por linea: fallo total conserva el carrito, fallo parcial deja solo las lineas fallidas para reintentar y no descarga PDF automatico. |
+| v43 | Se restaura la numeracion original por segundos Unix (formato 1783xxxxxx) por decision de continuidad del negocio. Trade-off documentado en el codigo: dos guardados en el MISMO segundo exacto se fusionarian (comportamiento historico, evento raro); el doble clic sigue bloqueado por el estado saving. Se conservan los fixes v39-v41. |
+| v44 | Guardado en BATCH: todas las lineas del pedido viajan en una sola peticion atomica (appendPedidoBatch); si el backend no lo soporta, cae automaticamente al modo linea por linea. Historial con cache compartido de 60s entre componentes. Historico paginado a 90 dias con boton "Cargar todo". Eliminado el codigo muerto idBusq. Requiere backend v22 para el modo batch. |
+| v45 | El "Reporte de Facturas" genera su fecha/hora en America/Bogota (antes: zona del dispositivo). Junto con el fix de pdfGenerator.ts del mismo push, NINGUNA fecha del sistema depende ya del reloj del usuario. |
 
 ### Backend (Apps Script)
 
 | Version | Cambio |
 | --- | --- |
 | v21 | Token compartido en todas las escrituras (Script Property `API_TOKEN`, con modo compatibilidad si no esta configurada). `getInventarioMaestro` solo lectura (elimina operacion destructiva por GET). Anti fuerza bruta admin (5 intentos / 10 min). Fallback de fecha del servidor en `America/Bogota`. Normalizacion de fechas (columnas B y L) en `getHistorial`/`getAjustes`. `actualizarFactura` con updates parciales: solo escribe los campos presentes en el body (`undefined` = no tocar; `''` = borrar intencionalmente). |
+| v22 | Nuevo action appendPedidoBatch: todas las lineas de un pedido en una sola escritura (setValues) atomica bajo LockService (max 500 lineas), con las mismas defensas del v21 (token, fecha de servidor). getHistorial paginado: por defecto ultimos 90 dias MAS todos los pendientes de documentar (siempre incluidos); parametros ?desde=YYYY-MM-DD y ?desde=all. Fixes menores: typo consumptionReal, condicion idxTel<3, y toISOString() en generarInventarioMaestro (ahora America/Bogota). |
 
 Notas de operacion tras estos cambios:
 
@@ -219,9 +223,15 @@ apps-script-backend.js   # Codigo del backend (Web App de Apps Script, v21)
 
 El PDF de la orden de compra se genera en el navegador con jsPDF (cargado por CDN). Incluye encabezado, datos de proveedor y sede, tabla de productos y totales.
 
-## Codigo legacy (no usado actualmente)
+## Codigo legacy (historial)
 
-El repositorio conserva archivos de una arquitectura anterior basada en Firebase (`firebase-*.json`, `firestore.rules`, `src/lib/firebase.ts`, `src/services/db.ts`, `src/components/InsumoTable.tsx`, `src/components/ProveedorCard.tsx`, `src/components/Filters.tsx`, `src/data/mockData.ts`). El flujo actual de la aplicacion NO los utiliza.
+La arquitectura anterior basada en Firebase fue eliminada por completo: primero
+sus archivos fuente y luego (push de limpieza) sus dependencias en package.json
+(`firebase`, `express`, `@google/genai`, `html2pdf.js`, `dotenv`, `motion`, y
+las devDependencies huerfanas). El `index.html` tambien dejo de cargar
+html2pdf.js por CDN (nada lo usaba; el PDF lo genera pdfGenerator.ts cargando
+jsPDF bajo demanda). Si aparece una referencia a Firebase/Gemini/Sheets API en
+documentacion vieja, es obsoleta.
 
 ## Solucion de problemas
 
@@ -234,11 +244,13 @@ El repositorio conserva archivos de una arquitectura anterior basada en Firebase
 
 ## Proximos pasos recomendados (en orden de prioridad)
 
-- Guardado en batch: un solo POST con todas las lineas del pedido (hoy es un request por linea; lento y sin atomicidad).
-- Paginacion / filtro por fecha en `getHistorial` (hoy devuelve todas las filas y se descarga varias veces al cargar la app).
-- Correcciones menores del backend pendientes: typo `consumptionReal` en `generarInventarioMaestro`, condicion `idxTel < 3` en la lectura de sedes, y `toISOString()` en la fecha de `generarInventarioMaestro`.
-- Limpiar dependencias sin uso (`firebase`, `express`, `@google/genai`, `html2pdf.js`, `dotenv`) y el codigo muerto (`idBusq` en HistorialPedidos).
-- Agregar autenticacion real de usuarios (sustituye la limitacion del token en el bundle).
+- Agregar autenticacion real de usuarios: sustituye la limitacion del token en
+  el bundle y permite proteger tambien las LECTURAS (hoy abiertas).
 - Reactivar el chequeo de tipos (quitar los @ts-nocheck).
 - Dividir el componente SheetsOrderForm.tsx en piezas mas pequenas.
 - Validar las entradas de texto libre en el formulario.
+
+Completados: guardado en batch y paginacion del historial (backend v22 /
+frontend v44), fixes menores del backend (v22), limpieza de dependencias y
+codigo muerto, y zona horaria unificada en America/Bogota en todo el sistema
+(v39, v21, v45).
