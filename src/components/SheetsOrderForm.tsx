@@ -1,8 +1,17 @@
 // @ts-nocheck
 /**
  * ============================================================================
- *  SheetsOrderForm.tsx  ·  v42
+ *  SheetsOrderForm.tsx  ·  v43
  * ============================================================================
+ *  CAMBIO v42 -> v43 (RESTAURAR NUMERACION ORIGINAL):
+ *  - Por decision del negocio, generarNumeroOrden() vuelve a la logica
+ *    original: segundos Unix (10 digitos, formato 1783xxxxxx) que continua
+ *    la secuencia historica de la hoja.
+ *  - Trade-off aceptado y documentado en la funcion: dos usuarios guardando
+ *    en el MISMO segundo volverian a fusionarse (evento raro). Se conservan
+ *    intactos los demas fixes: v39 (fecha Bogota), v40 (edicion sin borrar
+ *    datos), v41 (validacion real de errores al guardar).
+ *
  *  CAMBIO v41 -> v42 (NUMERO DE ORDEN CORTO DE NUEVO):
  *  - Los numeros de 15 digitos del v41 eran incomodos de leer y dictar.
  *    Ahora generarNumeroOrden() cuenta segundos desde 2024-01-01 (no desde
@@ -74,29 +83,25 @@ function fechaBogotaISO() {
 }
 
 /**
- * Genera un número de orden único de 10 DÍGITOS (mismo tamaño que los
- * históricos) con resistencia a colisiones.
+ * Genera el número de orden con la LÓGICA ORIGINAL del sistema:
+ * segundos Unix (segundos transcurridos desde 1970), 10 dígitos, formato
+ * 1783xxxxxx que continúa la secuencia histórica de la hoja.
  *
- * Cómo funciona: se cuentan los segundos desde el 2024-01-01 (en vez de desde
- * 1970 como antes). Eso "libera" dígitos y permite agregar 2 dígitos
- * aleatorios al final sin pasar de 10 dígitos en total.
+ * DECISIÓN CONSCIENTE (v43): se restauró este formato por continuidad de la
+ * numeración, sabiendo que con 10 dígitos de segundos NO es posible proteger
+ * contra el caso de dos usuarios distintos guardando en el MISMO segundo
+ * (sus pedidos se fusionarían en el historial, como ocurría antes del v41).
+ * Es un evento raro en la operación real. El doble clic del mismo usuario
+ * sigue bloqueado por el estado `saving` (botón deshabilitado al guardar).
  *
- * Protección: antes, dos pedidos guardados en el mismo segundo recibían
- * SIEMPRE el mismo número y se fusionaban en el historial. Ahora solo
- * colisionarían si además coinciden los 2 dígitos aleatorios (1 entre 100).
- * El doble clic del mismo usuario ya lo bloquea el estado `saving`.
+ * Si algún día se quiere protección total, las alternativas documentadas son:
+ * 12 dígitos (segundos*100 + aleatorio) o que el número lo asigne el backend
+ * dentro de su LockService.
  *
- * Rango: los números nuevos arrancan en ~7.9 mil millones (79xxxxxxxx), muy
- * por encima de los históricos de ~1.78 mil millones (17xxxxxxxx), así que
- * jamás pueden chocar numéricamente con un pedido antiguo. A partir de
- * ~marzo de 2027 pasarán de forma natural a 11 dígitos (esperado, no error).
- *
- * @returns {number} Número de orden único de 10 dígitos.
+ * @returns {number} Segundos Unix (10 dígitos, ej: 1783202868).
  */
 function generarNumeroOrden() {
-  var EPOCH_2024 = 1704067200000; // 2024-01-01 00:00:00 UTC, en milisegundos
-  var segundos = Math.floor((Date.now() - EPOCH_2024) / 1000);
-  return segundos * 100 + Math.floor(Math.random() * 100);
+  return Math.floor(Date.now() / 1000);
 }
 
 function validarProveedorFGH(provMeta) {
