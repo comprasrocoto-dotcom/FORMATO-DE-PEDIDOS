@@ -3,8 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-            <title>Pedidos Rocoto & Arrebatao</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
+    <title>Pedidos Rocoto & Arrebatao</title>
+    <!--
+      NOTA (higiene v43): se eliminó el <script> de html2pdf.js 0.9.2 (CDN).
+      Nada en el proyecto lo usa: el PDF lo genera src/utils/pdfGenerator.ts,
+      que carga jsPDF 2.5.1 dinámicamente solo cuando se necesita.
+      Eran ~300 KB descargados en vano en cada visita.
+    -->
   </head>
   <body>
     <div id="root"></div>
