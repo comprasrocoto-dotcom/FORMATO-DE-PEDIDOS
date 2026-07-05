@@ -50,7 +50,9 @@ export async function generarPDF(params) {
   const negro = [30, 30, 30];
   const blanco = [255, 255, 255];
   const gris = [240, 242, 248];
-  const fechaHoy = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  // FIX: fecha del PDF siempre en zona de Colombia, sin depender del reloj
+  // del dispositivo (última pieza del sistema que usaba la zona local).
+  const fechaHoy = new Date().toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric' });
   const slug = (proveedorNombre || 'pedido').replace(/[^a-zA-Z0-9]/g, '_').substring(0, 20);
 
   // Titulo
