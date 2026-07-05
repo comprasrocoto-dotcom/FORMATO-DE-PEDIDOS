@@ -1,8 +1,14 @@
 // @ts-nocheck
 /**
  * ============================================================================
- *  SheetsOrderForm.tsx  ·  v44
+ *  SheetsOrderForm.tsx  ·  v45
  * ============================================================================
+ *  CAMBIO v44 -> v45 (LIMPIEZA FINAL DE ZONA HORARIA):
+ *  - El "Reporte de Facturas" del Historico generaba su fecha/hora con la
+ *    zona del dispositivo; ahora fuerza America/Bogota (igual que
+ *    pdfGenerator.ts). Con esto NINGUNA fecha del sistema depende del reloj
+ *    del usuario.
+ *
  *  CAMBIO v43 -> v44 (BATCH + HISTORIAL PAGINADO) — requiere backend v22:
  *  - Guardado en BATCH: todas las lineas del pedido viajan en UNA sola
  *    peticion (appendPedidoBatch), atomica en el servidor. Si el backend aun
@@ -734,7 +740,7 @@ export function HistorialDocumentado({ proveedoresMeta }) {
   // PDF de Facturas - genera reporte tabular listo para impresion
   function descargarPDFFacturas(pedidos, sede) {
     var ahora = new Date();
-    var fechaGen = ahora.toLocaleDateString('es-CO', {day:'2-digit',month:'2-digit',year:'numeric'}) + ' ' + ahora.toLocaleTimeString('es-CO', {hour:'2-digit',minute:'2-digit'});
+    var fechaGen = ahora.toLocaleDateString('es-CO', {timeZone:'America/Bogota',day:'2-digit',month:'2-digit',year:'numeric'}) + ' ' + ahora.toLocaleTimeString('es-CO', {timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit'}); // v45: zona Bogota
     var filas = pedidos.map(function(p) {
       var fechaRec = p.fechaEntrega || '';
       if (fechaRec && fechaRec.includes('-') && fechaRec.length === 10) {
