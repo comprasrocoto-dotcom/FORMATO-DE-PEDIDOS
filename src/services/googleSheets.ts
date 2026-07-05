@@ -187,6 +187,27 @@ export async function appendPedido(pedido: PedidoRow): Promise<{ ok: boolean; er
       } catch(err: any) { return { ok:false, error:err.message }; }
 }
 
+/**
+ * v22: guarda TODAS las lineas de un pedido en UNA sola peticion (action
+ * appendPedidoBatch del backend). Atomico: o se registran todas las filas o
+ * ninguna. Sustituye el patron de un POST por linea (20x mas rapido).
+ * Si el backend aun es v21 responde "Accion desconocida" y el llamador puede
+ * caer al modo linea por linea con appendPedido().
+ */
+export async function appendPedidoBatch(pedido: {
+  numeroOrden: string; fecha: string; sede: string; proveedor: string;
+  responsable: string; correoResponsable?: string; notas?: string; medioPago?: string;
+  lineas: Array<{ codigo?: string; articulo?: string; cantidad?: number }>;
+}): Promise<{ ok: boolean; error?: string; filas?: number }> {
+      const payload = { action:'appendPedidoBatch', token:API_TOKEN, nOrden:pedido.numeroOrden||'', fecha:pedido.fecha||'', sede:pedido.sede||'', proveedor:pedido.proveedor||'', correo:pedido.correoResponsable||'', responsable:pedido.responsable||'', observaciones:pedido.notas||'', medioPago:pedido.medioPago||'Requisicion', lineas:(pedido.lineas||[]).map(function(l){ return { codigo:l.codigo||'', insumo:l.articulo||'', cantidad:l.cantidad??0 }; }) };
+      try {
+              const res = await fetch(APPS_SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(payload), redirect:'follow' });
+              const text = await res.text().catch(()=>'');
+              if(!res.ok) return { ok:false, error:'HTTP '+res.status };
+              try { const json=JSON.parse(text); return json; } catch(_) { return { ok:false, error:'Respuesta no valida del backend' }; }
+      } catch(err: any) { return { ok:false, error:err.message||'Error de red' }; }
+}
+
 export async function actualizarFactura(factura: FacturaRow): Promise<{ ok: boolean; error?: string }> {
       const payload = { action:'actualizarFactura', token:API_TOKEN, nOrden:factura.nOrden||'', nroFactura:factura.nroFactura||'', tipoFactura:factura.tipoFactura||'contado', obsFactura:factura.obsFactura||'' , notaCredito:factura.notaCredito||'', fechaEntrega:factura.fechaEntrega||''};
       try {
