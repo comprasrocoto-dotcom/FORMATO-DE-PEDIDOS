@@ -12,7 +12,7 @@
 /* VOICE: herramienta personal, ordenada y rápida. IDEA: un tablero de botones grandes, uno por marca, como teclas de colores.
    PICTURE: la cuadrícula de marcas con emoji y color propio. COLOUR+TYPE: cobalto en la portada, el color de cada marca al entrar; Archivo / Archivo Narrow.
    LAYOUT: banda superior con búsqueda; debajo la cuadrícula de marcas; dentro de una marca, sus enlaces en tarjetas. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0f1a);--ink:light-dark(#12131a,#eef0ff);--mute:light-dark(#5b5f72,#a3a8c4);--line:light-dark(#e3e5ee,#262a40);--card:light-dark(#f6f7fb,#161a2b);--co:#2335ff;--ac:#ffd23f}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0f1a);--ink:light-dark(#12131a,#eef0ff);--mute:light-dark(#5b5f72,#a3a8c4);--line:light-dark(#e3e5ee,#262a40);--card:light-dark(#f6f7fb,#161a2b);--co:#2f3e56;--ac:#e6c87a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -102,9 +102,9 @@ h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
 .dlg .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dlg .end{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .dlg .help{font-size:14px;color:var(--mute);margin:0}
-.dlg .msg{font-size:14px;color:#2335ff;font-weight:600;min-height:1em;margin:0}
+.dlg .msg{font-size:14px;color:#3d5a80;font-weight:600;min-height:1em;margin:0}
 .bhead{display:flex;justify-content:space-between;align-items:end;gap:8px}
-.lnk{background:transparent;border:0;color:#2335ff;padding:0;min-height:32px;font-size:14px;justify-self:start}
+.lnk{background:transparent;border:0;color:#3d5a80;padding:0;min-height:32px;font-size:14px;justify-self:start}
 .blist{display:grid;gap:6px;max-height:280px;overflow-y:auto}
 .brow{display:grid;gap:6px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);border-left:6px solid var(--c)}
 .brow.on{background:color-mix(in srgb,var(--c) 10%,var(--bg))}
@@ -210,7 +210,12 @@ const NONE='Sin marca';
 /* Cada enlace puede estar en varias marcas/sedes (cats) con un acceso distinto en cada una (access) */
 const normL=l=>{if(!Array.isArray(l.cats))l.cats=(l.cat||'').trim()?[l.cat.trim()]:[];delete l.cat;l.cats=[...new Set(l.cats.map(c=>String(c).trim()).filter(c=>c&&c!==NONE))];if(!l.access||typeof l.access!=='object')l.access={};return l};
 S.links.forEach(normL);
-const PAL=['#2335ff','#e8452c','#0f9d76','#b44be1','#f08a00','#0a8ec2','#d6336c','#12131a','#ffd23f','#7a4dff','#5c6b00','#8a5a44','#ff8fa3','#00b3a4'];
+const PAL=['#3d5a80','#b5614e','#5e7d6a','#7d6b91','#c08a4a','#4f7c8a','#a8566b','#2f3437','#d8c39a','#6c5b7b','#7a7f4e','#8b6f5a','#d4a5a5','#8fb3ae'];
+/* Paleta anterior: los colores guardados con ella pasan a su tono equivalente */
+const OLDP=['#2335ff','#e8452c','#0f9d76','#b44be1','#f08a00','#0a8ec2','#d6336c','#12131a','#ffd23f','#7a4dff','#5c6b00','#8a5a44','#ff8fa3','#00b3a4'];
+const mig=c=>{const i=OLDP.indexOf(String(c||'').toLowerCase());return i<0?c:PAL[i]};
+for(const k in S.brands)if(S.brands[k])S.brands[k].color=mig(S.brands[k].color);
+for(const l of S.links)if(l.color)l.color=mig(l.color);
 const EMC={
 'Negocio':'📦 🛒 💰 💵 💳 🧾 📊 📈 📉 📋 📌 📎 🗂️ 📁 🗃️ 🏷️ 💼 🏪 🏬 🏭 🏢 🏦 🧮 🖨️ 📞 📧 ✉️ 📝 ✏️ 🔖 🗓️ ⏰ ⌛ 🔐 🔑 🤝 💡 ⚙️ 🔧 🔨 🛠️ 🧰 📣 🏆 🥇 🎯 ✅ 📢 💎 🪙',
 'Comida':'🌶️ 🍔 🍕 🌭 🌮 🌯 🥙 🥪 🍟 🍗 🍖 🥩 🥓 🍳 🥚 🧀 🥗 🥦 🥕 🌽 🥔 🍅 🥑 🍋 🍊 🍎 🍌 🍇 🍓 🍉 🍍 🥭 🥥 🍞 🥐 🥖 🥞 🧇 🍝 🍜 🍲 🍛 🍣 🍤 🦐 🐟 🦀 🦞 🍚 🍙 🍰 🎂 🧁 🍩 🍪 🍫 🍦 🍨 🍯 🧂 🫒 🍷 🍺 🍻 🍸 🍹 🥤 🧃 ☕ 🍵 🧉 🥛 🍾 🧊 🍽️ 🧑‍🍳 🔪',
@@ -222,7 +227,7 @@ const EMC={
 'Banderas':'🇨🇴 🇵🇪 🇲🇽 🇺🇸 🇪🇸 🇦🇷 🇨🇱 🇪🇨 🇻🇪 🇧🇷 🇵🇦 🇨🇷 🇺🇾 🇧🇴 🇵🇾 🇩🇴 🇨🇺 🇮🇹 🇫🇷 🇩🇪 🇬🇧 🇵🇹 🇯🇵 🇨🇳 🇰🇷 🇨🇦'};
 const EMK=Object.keys(EMC),EMA=Object.fromEntries(EMK.map(k=>[k,EMC[k].split(' ')])),EMS=EMA[EMK[0]];
 let emCat=EMK[0];
-function drawEms(){$('#bTabs').innerHTML=EMK.map(k=>`<button type="button" data-k="${k}"${k===emCat?' class="on"':''}>${EMA[k][0]} ${k}</button>`).join('');$('#bEms').innerHTML=EMA[emCat].map(e=>`<button type="button" aria-label="Emoji ${e}">${e}</button>`).join('');$('#bEms').scrollTop=0;drawBrand()}
+function drawEms(){$('#bTabs').innerHTML=EMK.map(k=>`<button type="button" data-k="${k}"${k===emCat?' class="on"':''}>${k==='Banderas'?'🏁':EMA[k][0]} ${k}</button>`).join('');$('#bEms').innerHTML=EMA[emCat].map(e=>`<button type="button" aria-label="Emoji ${e}">${e}</button>`).join('');$('#bEms').scrollTop=0;drawBrand()}
 const hashC=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
 const okCol=c=>/^#[0-9a-f]{6}$/i.test(c||'');
 const inkOn=c=>{const n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>155?'#12131a':'#ffffff'};
@@ -272,13 +277,13 @@ function render(){
     $('#q').placeholder='Buscar en todas las marcas…';
     const favs=S.links.filter(l=>l.fav).length;
     const tiles=bl.filter(b=>!q||b.name.toLowerCase().includes(q.toLowerCase())).map(b=>`<div class="bw"><button class="brand" data-open="${esc(b.name)}" style="--c:${b.color};--t:${inkOn(b.color)}"><span class="em">${esc(b.emoji)}</span><span><b>${esc(b.name)}</b><br><small>${plural(b.n,'enlace','enlaces')}</small></span></button><div class="bops"><button data-bedit="${esc(b.name)}" aria-label="Editar ${esc(b.name)}" title="Editar">✏️</button><button data-bdel="${esc(b.name)}" aria-label="Borrar ${esc(b.name)}" title="Borrar">🗑️</button></div></div>`).join('');
-    const favTile=favs&&!q?`<button class="brand" data-open="__fav" style="--c:#ffd23f;--t:#12131a"><span class="em">⭐</span><span><b>Favoritos</b><br><small>${plural(favs,'enlace','enlaces')}</small></span></button>`:'';
+    const favTile=favs&&!q?`<button class="brand" data-open="__fav" style="--c:#d8c39a;--t:#12131a"><span class="em">⭐</span><span><b>Favoritos</b><br><small>${plural(favs,'enlace','enlaces')}</small></span></button>`:'';
     let html=`<div class="brands">${favTile}${tiles}${q?'':'<button class="brand new" id="nBrand">+ Nueva marca</button>'}</div>`;
     if(!bl.length&&!q)html=`<div class="empty"><strong>Crea tu primera marca</strong>Cada marca o sede es un botón con su emoji y color. Un mismo enlace puede estar en varias.<br><button class="btn-p" id="nBrand2">+ Nueva marca</button></div>`;
     if(q){const r=sortL(S.links.filter(match));html+=`<h2 class="sec">Enlaces que coinciden (${r.length})</h2>`+(r.length?`<div class="grid">${r.map(card).join('')}</div>`:`<div class="empty"><strong>Nada coincide</strong>Prueba otra palabra.</div>`)}
     $('#view').innerHTML=html;
   }else{
-    const fav=cur==='__fav',b=fav?{name:'Favoritos',emoji:'⭐',color:'#ffd23f'}:B(cur);
+    const fav=cur==='__fav',b=fav?{name:'Favoritos',emoji:'⭐',color:'#d8c39a'}:B(cur);
     top.style.setProperty('--band',b.color);top.style.setProperty('--bandInk',inkOn(b.color));
     $('#h1').innerHTML=`<span class="em">${esc(b.emoji)}</span><span>${esc(b.name)}</span>`;
     const all=S.links.filter(l=>fav?l.fav:inB(l,cur));
