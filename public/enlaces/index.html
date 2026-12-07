@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis enlaces</title>
+<meta name="claude:search" content="Un gestor personal de enlaces y marcadores web. Guardas direcciones con título, categoría, etiquetas y notas, las buscas y filtras por categoría, marcas favoritos e importas marcadores exportados del navegador o una lista pegada. Se ve como un archivador con pestañas de colores a la izquierda y tarjetas de enlaces a la derecha, también conocido como bookmark manager o directorio de links.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta personal, ordenada y rápida. IDEA: un archivador con pestañas separadoras.
+   PICTURE: la propia lista de enlaces con pestañas de colores. COLOUR+TYPE: cobalto sólido, blanco, tinta, acento amarillo; Archivo / Archivo Narrow.
+   LAYOUT: banda cobalto con búsqueda; debajo pestañas a la izquierda y tarjetas a la derecha; en móvil pestañas en fila. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0f1a);--ink:light-dark(#12131a,#eef0ff);--mute:light-dark(#5b5f72,#a3a8c4);--line:light-dark(#e3e5ee,#262a40);--card:light-dark(#f6f7fb,#161a2b);--co:light-dark(#2335ff,#3446ff);--ac:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.btn-p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--co);color:#fff;padding:clamp(24px,4vw,48px) max(5vw,16px) 28px}
+.top-in{max-width:1240px;margin:auto;display:grid;gap:18px}
+.row1{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+h1{font:700 clamp(34px,6vw,52px)/1.05 "Archivo Narrow",Archivo,sans-serif;margin:0}
+.count{opacity:.85;font-size:16px;margin-top:6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.top button{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+.top .add{background:var(--ac);color:#12131a;border-color:var(--ac)}
+.sbox{display:flex;gap:10px;flex-wrap:wrap}
+#q{flex:1 1 260px;min-height:52px;border-radius:12px;border:0;padding:0 18px;font-size:17px;background:#fff;color:#12131a}
+#sort{min-height:52px;border-radius:12px;border:0;padding:0 12px;background:rgba(255,255,255,.16);color:#fff}
+#sort option{color:#12131a}
+</style>
+<header class="top"><div class="top-in">
+  <div class="row1">
+    <div><h1>Mis enlaces</h1><div class="count" id="count"></div></div>
+    <div class="acts">
+      <button class="add" id="bAdd">+ Nuevo enlace</button>
+      <button id="bImp">Importar</button>
+      <button id="bExp">Exportar</button>
+    </div>
+  </div>
+  <div class="sbox">
+    <input id="q" type="search" placeholder="Buscar por título, dirección, etiqueta o nota…" aria-label="Buscar">
+    <select id="sort" aria-label="Ordenar"><option value="new">Más recientes</option><option value="az">A → Z</option><option value="cat">Por categoría</option></select>
+  </div>
+</div></header>
+
+<style>
+.main{max-width:1240px;margin:auto;padding:28px max(5vw,16px) 64px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px}
+.tabs{display:flex;flex-direction:column;gap:6px;position:sticky;top:16px;align-self:start}
+.tab{display:flex;align-items:center;gap:10px;justify-content:space-between;text-align:left;border:0;border-left:6px solid var(--c,var(--line));background:var(--card);border-radius:0 10px 10px 0;padding:0 12px;font-weight:500}
+.tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab b{font-weight:600;color:var(--mute);font-size:14px}
+.tab.on{background:var(--ink);color:var(--bg)}.tab.on b{color:var(--bg)}
+.note{font-size:14px;color:var(--mute);background:var(--card);border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.note button{min-height:36px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card{background:var(--card);border-radius:14px;padding:16px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;border-top:4px solid var(--c);transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--c);color:#fff;display:grid;place-items:center;font:800 20px Archivo;grid-row:span 2}
+.card a.t{font-weight:600;font-size:17px;color:var(--ink);text-decoration:none;overflow-wrap:anywhere;line-height:1.3}
+.card a.t:hover{text-decoration:underline}
+.dom{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.desc{grid-column:1/-1;font-size:15px;margin:6px 0 0;overflow-wrap:anywhere}
+.tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 10px;cursor:pointer;min-height:0}
+.ops{grid-column:1/-1;display:flex;gap:6px;margin-top:10px;align-items:center}
+.ops button{min-height:38px;padding:0 12px;font-size:14px;background:transparent}
+.ops .cat{margin-right:auto;font-size:13px;color:var(--mute)}
+.star.on{color:#c79400;border-color:#c79400}
+.empty{text-align:center;padding:60px 20px;color:var(--mute);background:var(--card);border-radius:14px}
+.empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+@media(max-width:720px){.main{grid-template-columns:minmax(0,1fr)}.tabs{flex-direction:row;overflow-x:auto;position:static;padding-bottom:4px}.tab{flex:none;border-left:0;border-bottom:4px solid var(--c,var(--line));border-radius:10px 10px 0 0}}
+</style>
+<main class="main">
+  <nav class="tabs" id="tabs" aria-label="Categorías"></nav>
+  <section>
+    <div class="note" id="sample" hidden>Estos son enlaces de ejemplo para que veas cómo funciona. <button id="bClr">Borrar ejemplos</button></div>
+    <div class="note" id="ro" hidden>Este navegador no permite guardar datos. Usa Exportar para no perder tus enlaces.</div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(8,10,25,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.ov[hidden]{display:none}
+.dlg{background:var(--bg);border-radius:16px;padding:22px;width:min(560px,100%);max-height:92vh;overflow:auto;display:grid;gap:12px}
+.dlg h2{margin:0;font:700 26px "Archivo Narrow",sans-serif}
+.dlg label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.dlg input,.dlg textarea,.dlg select{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);font-weight:400}
+.dlg textarea{min-height:90px;resize:vertical}
+.dlg .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dlg .end{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.dlg .help{font-size:14px;color:var(--mute);margin:0}
+.dlg .msg{font-size:14px;color:var(--co);font-weight:600;min-height:1em;margin:0}
+@media(max-width:600px){.dlg .f2{grid-template-columns:1fr}}
+</style>
+<div class="ov" id="ovEdit" hidden><form class="dlg" id="fEdit">
+  <h2 id="eT">Nuevo enlace</h2>
+  <label>Dirección (URL)<input id="eU" required placeholder="https://…" inputmode="url" autocomplete="off"></label>
+  <label>Título<input id="eN" placeholder="Si lo dejas vacío uso el dominio"></label>
+  <div class="f2">
+    <label>Categoría<input id="eC" list="cats" placeholder="Ej. Trabajo"></label>
+    <label>Etiquetas<input id="eG" placeholder="separadas, por, comas"></label>
+  </div>
+  <datalist id="cats"></datalist>
+  <label>Notas<textarea id="eD" placeholder="Para qué sirve, usuario, recordatorios…"></textarea></label>
+  <p class="msg" id="eM"></p>
+  <div class="end"><button type="button" data-close>Cancelar</button><button class="btn-p" type="submit">Guardar</button></div>
+</form></div>
+
+<div class="ov" id="ovImp" hidden><div class="dlg">
+  <h2>Importar enlaces</h2>
+  <p class="help">Sube el archivo de marcadores que exporta tu navegador (Chrome, Edge, Firefox o Safari: Marcadores → Exportar, archivo .html). Las carpetas pasan a ser categorías.</p>
+  <label>Archivo de marcadores<input type="file" id="iF" accept=".html,.htm,.json,.txt"></label>
+  <p class="help">O pega una lista: una dirección por línea. Puedes poner <code>Título | https://…</code></p>
+  <label>Lista<textarea id="iT" placeholder="https://ejemplo.com&#10;Mi banco | https://…"></textarea></label>
+  <label>Categoría para la lista<input id="iC" list="cats" placeholder="Sin categoría"></label>
+  <p class="msg" id="iM"></p>
+  <div class="end"><button type="button" data-close>Cerrar</button><button class="btn-p" id="iGo" type="button">Agregar lista</button></div>
+</div></div>
+
+<div class="ov" id="ovExp" hidden><div class="dlg">
+  <h2>Exportar / copia de seguridad</h2>
+  <p class="help">Tus enlaces se guardan en este navegador. Copia el JSON y guárdalo para pasarlos a otro equipo o tener respaldo: se puede volver a importar aquí.</p>
+  <textarea id="xT" readonly style="min-height:200px;font-size:13px"></textarea>
+  <p class="msg" id="xM"></p>
+  <div class="end"><button type="button" id="xL">Ver como lista</button><button type="button" id="xJ">Ver como JSON</button><button class="btn-p" type="button" id="xC">Copiar</button><button type="button" data-close>Cerrar</button></div>
+</div></div>
+
+<div class="ov" id="ovDel" hidden><div class="dlg">
+  <h2>¿Borrar este enlace?</h2>
+  <p class="help" id="dN"></p>
+  <div class="end"><button type="button" data-close>Cancelar</button><button class="btn-p" type="button" id="dGo">Borrar</button></div>
+</div></div>
+
+<script type="application/json" id="data" data-own>{"sample":true,"links":[
+{"id":"s1","url":"https://www.wikipedia.org","title":"Wikipedia","cat":"Referencia","tags":["consulta"],"notes":"Enciclopedia libre.","fav":true,"at":1765130000000},
+{"id":"s2","url":"https://www.google.com/maps","title":"Google Maps","cat":"Herramientas","tags":["mapas"],"notes":"","fav":false,"at":1765130000001},
+{"id":"s3","url":"https://github.com","title":"GitHub","cat":"Trabajo","tags":["código","repos"],"notes":"Repositorios del equipo.","fav":true,"at":1765130000002},
+{"id":"s4","url":"https://www.youtube.com","title":"YouTube","cat":"Ocio","tags":["videos"],"notes":"","fav":false,"at":1765130000003},
+{"id":"s5","url":"https://translate.google.com","title":"Traductor","cat":"Herramientas","tags":["idiomas"],"notes":"","fav":false,"at":1765130000004}
+]}</script>
+<script data-own>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S;try{S=JSON.parse($('#data').textContent)}catch(e){S={links:[]}}
+try{const L=JSON.parse(localStorage.getItem('mis-enlaces')||'null');if(L&&Array.isArray(L.links))S=L}catch(e){}
+if(!Array.isArray(S.links))S.links=[];
+let cur='__all',q='',editId=null,delId=null;
+const PAL=['#2335ff','#e8452c','#0f9d76','#b44be1','#f08a00','#0a8ec2','#d6336c','#5c6b00','#7a4dff','#c2410c'];
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
+const dom=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}};
+const okUrl=u=>/^https?:\/\//i.test(u);
+const norm=u=>{u=String(u||'').trim();if(!u)return'';if(!/^[a-z][a-z0-9+.-]*:/i.test(u))u='https://'+u;return u};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const catOf=l=>l.cat||'Sin categoría';
+
+function cats(){const m=new Map();for(const l of S.links)m.set(catOf(l),(m.get(catOf(l))||0)+1);return [...m].sort((a,b)=>a[0].localeCompare(b[0],'es'))}
+function list(){
+  const t=q.toLowerCase();
+  let r=S.links.filter(l=>cur==='__all'||(cur==='__fav'?l.fav:catOf(l)===cur));
+  if(t)r=r.filter(l=>[l.title,l.url,l.notes,l.cat,(l.tags||[]).join(' ')].join(' ').toLowerCase().includes(t));
+  const s=$('#sort').value;
+  r.sort(s==='az'?(a,b)=>(a.title||'').localeCompare(b.title||'','es'):s==='cat'?(a,b)=>catOf(a).localeCompare(catOf(b),'es')||(a.title||'').localeCompare(b.title||'','es'):(a,b)=>(b.at||0)-(a.at||0));
+  return r;
+}
+function render(){
+  const cs=cats(),n=S.links.length;
+  if(cur!=='__all'&&cur!=='__fav'&&!cs.some(c=>c[0]===cur))cur='__all';
+  $('#count').textContent=n+(n===1?' enlace':' enlaces')+' · '+cs.length+(cs.length===1?' categoría':' categorías');
+  const tab=(k,label,c,col)=>`<button class="tab${cur===k?' on':''}" data-cat="${esc(k)}" style="--c:${col}"><span>${esc(label)}</span><b>${c}</b></button>`;
+  $('#tabs').innerHTML=tab('__all','Todos',n,'var(--ink)')+tab('__fav','★ Favoritos',S.links.filter(l=>l.fav).length,'#c79400')+cs.map(([c,k])=>tab(c,c,k,hue(c))).join('');
+  $('#cats').innerHTML=cs.map(([c])=>`<option value="${esc(c)}">`).join('');
+  $('#sample').hidden=!S.sample||!n;
+  const r=list();
+  $('#grid').innerHTML=r.length?r.map(l=>{
+    const c=hue(catOf(l)),d=dom(l.url),href=okUrl(l.url)?esc(l.url):'#';
+    return `<article class="card" style="--c:${c}">
+      <div class="ico" aria-hidden="true">${esc((l.title||d||'?').trim().charAt(0).toUpperCase())}</div>
+      <a class="t" href="${href}" target="_blank" rel="noopener noreferrer">${esc(l.title||d)}</a>
+      <div class="dom">${esc(d)}</div>
+      ${l.notes?`<p class="desc">${esc(l.notes)}</p>`:''}
+      ${(l.tags||[]).length?`<div class="tags">${l.tags.map(g=>`<button class="tag" data-tag="${esc(g)}">#${esc(g)}</button>`).join('')}</div>`:''}
+      <div class="ops"><span class="cat">${esc(catOf(l))}</span>
+        <button class="star${l.fav?' on':''}" data-fav="${esc(l.id)}" aria-label="Favorito">${l.fav?'★':'☆'}</button>
+        <button data-copy="${esc(l.id)}">Copiar</button>
+        <button data-edit="${esc(l.id)}">Editar</button>
+        <button data-del="${esc(l.id)}" aria-label="Borrar">Borrar</button></div>
+    </article>`}).join(''):`<div class="empty"><strong>${n?'Nada coincide':'Aún no hay enlaces'}</strong>${n?'Prueba otra búsqueda o categoría.':'Pulsa «+ Nuevo enlace» o importa tus marcadores.'}</div>`;
+}
+
+function save(){
+  render();
+  try{localStorage.setItem('mis-enlaces',JSON.stringify(S))}catch(e){$('#ro').hidden=false}
+}
+
+const open=id=>{$(id).hidden=false;const f=$(id).querySelector('input,textarea,button');f&&f.focus()};
+const close=()=>document.querySelectorAll('.ov').forEach(o=>o.hidden=true);
+document.addEventListener('click',e=>{if(e.target.matches('[data-close]')||e.target.classList.contains('ov'))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+function edit(id){
+  editId=id;const l=S.links.find(x=>x.id===id)||{};
+  $('#eT').textContent=id?'Editar enlace':'Nuevo enlace';
+  $('#eU').value=l.url||'';$('#eN').value=l.title||'';$('#eC').value=l.cat||(cur.startsWith('__')?'':cur);
+  $('#eG').value=(l.tags||[]).join(', ');$('#eD').value=l.notes||'';$('#eM').textContent='';
+  open('#ovEdit');
+}
+$('#fEdit').addEventListener('submit',e=>{
+  e.preventDefault();
+  const url=norm($('#eU').value);
+  if(!okUrl(url)){$('#eM').textContent='Escribe una dirección que empiece por http:// o https://';return}
+  const dup=S.links.find(x=>x.url===url&&x.id!==editId);
+  if(dup&&!$('#eM').dataset.warned){$('#eM').textContent='Ya tienes este enlace guardado como «'+(dup.title||dom(url))+'». Pulsa Guardar otra vez para duplicarlo.';$('#eM').dataset.warned='1';return}
+  delete $('#eM').dataset.warned;
+  const v={url,title:$('#eN').value.trim()||dom(url),cat:$('#eC').value.trim(),tags:$('#eG').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),notes:$('#eD').value.trim()};
+  if(editId)Object.assign(S.links.find(x=>x.id===editId),v);
+  else S.links.push({id:uid(),fav:false,at:Date.now(),...v});
+  close();save();
+});
+
+$('#bAdd').addEventListener('click',()=>edit(null));
+$('#bImp').addEventListener('click',()=>{$('#iM').textContent='';$('#iT').value='';$('#iF').value='';open('#ovImp')});
+$('#q').addEventListener('input',e=>{q=e.target.value;render()});
+$('#sort').addEventListener('change',render);
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){cur=b.dataset.cat;render()}});
+$('#bClr').addEventListener('click',()=>{S.links=S.links.filter(l=>!/^s\d$/.test(l.id));S.sample=false;save()});
+$('#grid').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.tag){q=d.tag;$('#q').value=q;cur='__all';render()}
+  else if(d.fav){const l=S.links.find(x=>x.id===d.fav);l.fav=!l.fav;save()}
+  else if(d.edit)edit(d.edit);
+  else if(d.del){delId=d.del;const l=S.links.find(x=>x.id===delId);$('#dN').textContent=(l.title||'')+' — '+l.url;open('#ovDel')}
+  else if(d.copy){const l=S.links.find(x=>x.id===d.copy);try{await navigator.clipboard.writeText(l.url);b.textContent='¡Copiado!'}catch(_){b.textContent='No se pudo'}setTimeout(()=>b.textContent='Copiar',1400)}
+});
+$('#dGo').addEventListener('click',()=>{S.links=S.links.filter(x=>x.id!==delId);close();save()});
+
+function addMany(items){
+  const have=new Set(S.links.map(l=>l.url));let n=0,skip=0,t=Date.now();
+  for(const it of items){const url=norm(it.url);if(!okUrl(url)){continue}if(have.has(url)){skip++;continue}
+    have.add(url);S.links.push({id:uid(),url,title:(it.title||'').trim()||dom(url),cat:(it.cat||'').trim(),tags:it.tags||[],notes:it.notes||'',fav:!!it.fav,at:t++});n++}
+  if(n&&S.sample){S.links=S.links.filter(l=>!/^s\d$/.test(l.id));S.sample=false}
+  save();return `Agregados ${n} enlaces`+(skip?` · ${skip} ya existían y se omitieron`:'');
+}
+function parseBookmarks(html){
+  const doc=new DOMParser().parseFromString(html,'text/html'),out=[];
+  for(const a of doc.querySelectorAll('a[href]')){
+    const path=[];let dl=a.closest('dl');
+    while(dl){const h=dl.previousElementSibling&&dl.previousElementSibling.tagName==='H3'?dl.previousElementSibling:(dl.parentElement&&dl.parentElement.querySelector(':scope > h3'));
+      if(h&&!/^(barra de marcadores|bookmarks bar|bookmarks toolbar|barra de herramientas de marcadores|otros marcadores|other bookmarks|favoritos|favorites bar|barra de favoritos)$/i.test(h.textContent.trim()))path.unshift(h.textContent.trim());
+      dl=dl.parentElement&&dl.parentElement.closest('dl')}
+    out.push({url:a.getAttribute('href'),title:a.textContent,cat:path.join(' / ')});
+  }
+  return out;
+}
+$('#iF').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;const txt=await f.text();let items=[];
+  try{
+    if(/^\s*[\[{]/.test(txt)){const j=JSON.parse(txt);items=Array.isArray(j)?j:(j.links||[])}
+    else if(/<a\s/i.test(txt))items=parseBookmarks(txt);
+    else items=txt.split(/\r?\n/).map(l=>({url:l}));
+    $('#iM').textContent=items.length?addMany(items):'No encontré enlaces en ese archivo.';
+  }catch(_){$('#iM').textContent='No pude leer ese archivo.'}
+});
+$('#iGo').addEventListener('click',()=>{
+  const cat=$('#iC').value;
+  const items=$('#iT').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('|');return p.length>1?{title:p[0],url:p.slice(1).join('|'),cat}:{url:l,cat}});
+  $('#iM').textContent=items.length?addMany(items):'Pega al menos una dirección.';
+  if(items.length)$('#iT').value='';
+});
+
+const asList=()=>cats().map(([c])=>'## '+c+'\n'+S.links.filter(l=>catOf(l)===c).map(l=>'- '+(l.title||'')+' | '+l.url).join('\n')).join('\n\n');
+const asJson=()=>JSON.stringify({links:S.links.map(({id,...r})=>r)},null,1);
+$('#bExp').addEventListener('click',()=>{$('#xT').value=asJson();$('#xM').textContent='';open('#ovExp')});
+$('#xL').addEventListener('click',()=>$('#xT').value=asList());
+$('#xJ').addEventListener('click',()=>$('#xT').value=asJson());
+$('#xC').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#xT').value);$('#xM').textContent='Copiado. Pégalo en un archivo o nota para guardarlo.'}catch(_){$('#xT').select();$('#xM').textContent='Selecciona el texto y cópialo con Ctrl+C.'}});
+
+render();
+
+}
+</script>
+</body>
+</html>
