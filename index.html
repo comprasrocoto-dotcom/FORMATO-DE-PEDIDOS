@@ -63,7 +63,7 @@ h1 .em{font-size:.9em;line-height:1}
 .brand.new{background:transparent;color:var(--mute);border:2px dashed var(--line);box-shadow:none;align-items:center;justify-content:center;font-size:17px}
 h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.card{background:var(--card);border-radius:14px;padding:16px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;border-top:4px solid var(--c)}
+.card{background:color-mix(in srgb,var(--c) 10%,var(--card));border-radius:14px;padding:16px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;border-top:4px solid var(--c)}
 .ico{width:44px;height:44px;border-radius:10px;background:var(--c);color:var(--t);display:grid;place-items:center;font:800 20px Archivo;grid-row:span 2}
 .card a.t{font-weight:600;font-size:17px;color:var(--ink);text-decoration:none;overflow-wrap:anywhere;line-height:1.3}
 .card a.t:hover{text-decoration:underline}
@@ -105,6 +105,7 @@ h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
 .emrow{display:flex;gap:8px;align-items:center}
 .emrow input{width:90px;font-size:24px!important;text-align:center}
 .emtabs{display:flex;flex-wrap:wrap;gap:6px}
+.sw button.auto{width:auto;min-width:0;border-radius:99px;padding:0 14px;font-size:14px;background:var(--card);border:1px solid var(--line);box-shadow:none}
 .emtabs button{flex:none;min-height:36px;padding:0 12px;font-size:14px;white-space:nowrap}
 .emtabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #bEms{max-height:232px;overflow-y:auto;padding:3px;align-content:flex-start}
@@ -134,6 +135,8 @@ h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
     <label>Etiquetas<input id="eG" placeholder="separadas, por, comas"></label>
   </div>
   <label>Notas<textarea id="eD" placeholder="Para qué sirve, usuario, recordatorios…"></textarea></label>
+  <div><label>Color de la tarjeta</label></div>
+  <div class="chips sw" id="eCols"></div>
   <p class="msg" id="eM"></p>
   <div class="end"><button type="button" data-close>Cancelar</button><button class="btn-p" type="submit">Guardar</button></div>
 </form></div>
@@ -203,8 +206,8 @@ function brandList(){const names=new Set(Object.keys(S.brands));for(const l of S
 let cur=null,q='',art=null,canSave=true,timer=null,editId=null,brandEdit=null,bDraft=null;
 if(location.hash.length>1){try{const h=decodeURIComponent(location.hash.slice(1));if(h==='favoritos')cur='__fav'}catch(e){}}
 
-function card(l){const b=B(catOf(l)),d=dom(l.url),href=okUrl(l.url)?esc(l.url):'#';
-  return `<article class="card" style="--c:${b.color};--t:${inkOn(b.color)}">
+function card(l){const b=B(catOf(l)),d=dom(l.url),href=okUrl(l.url)?esc(l.url):'#',col=okCol(l.color)?l.color:b.color;
+  return `<article class="card" style="--c:${col};--t:${inkOn(col)}">
     <div class="ico" aria-hidden="true">${esc((l.title||d||'?').trim().charAt(0).toUpperCase())}</div>
     <a class="t" href="${href}" target="_blank" rel="noopener noreferrer">${esc(l.title||d)}</a>
     <div class="dom">${esc(d)}</div>
@@ -316,14 +319,22 @@ $('#bDel').addEventListener('click',()=>{
 });
 
 /* Enlaces */
+let lDraft=null;
+function drawLinkCols(){
+  $('#eCols').innerHTML=`<button type="button" class="auto${lDraft?'':' on'}" data-c="">Igual que la marca</button>`+PAL.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}"${c===lDraft?' class="on"':''}></button>`).join('')+'<input type="color" id="eCustom" aria-label="Otro color">';
+  $('#eCustom').value=lDraft||B($('#eC').value||NONE).color;
+}
+$('#eCols').addEventListener('click',e=>{const b=e.target.closest('button');if(b){lDraft=b.dataset.c||null;drawLinkCols()}});
+$('#eCols').addEventListener('input',e=>{if(e.target.id==='eCustom'){lDraft=e.target.value;for(const x of $('#eCols').querySelectorAll('button'))x.classList.toggle('on',x.dataset.c===lDraft)}});
 function edit(id){
   editId=id;const l=S.links.find(x=>x.id===id)||{};
+  lDraft=okCol(l.color)?l.color:null;
   if(!id&&!brandList().length)ensure(NONE),render();
   $('#eT').textContent=id?'Editar enlace':'Nuevo enlace';
   $('#eU').value=l.url||'';$('#eN').value=l.title||'';
   $('#eC').value=id?catOf(l):(cur&&cur!=='__fav'?cur:brandList()[0].name);
   $('#eG').value=(l.tags||[]).join(', ');$('#eD').value=l.notes||'';$('#eM').textContent='';delete $('#eM').dataset.warned;
-  open('#ovEdit');
+  drawLinkCols();open('#ovEdit');
 }
 const pickNew=sel=>{const keep=Object.fromEntries(['eU','eN','eG','eD','iT'].map(k=>[k,$('#'+k).value])),wasEdit=sel.id==='eC',ov=wasEdit?'#ovEdit':'#ovImp';
   editBrand(null,name=>{open(ov);for(const k in keep)$('#'+k).value=keep[k];sel.value=name})};
@@ -336,7 +347,7 @@ $('#fEdit').addEventListener('submit',e=>{
   const dup=S.links.find(x=>x.url===url&&x.id!==editId);
   if(dup&&!$('#eM').dataset.warned){$('#eM').textContent='Ya tienes este enlace en '+catOf(dup)+' como «'+(dup.title||dom(url))+'». Pulsa Guardar otra vez para duplicarlo.';$('#eM').dataset.warned='1';return}
   const cat=ensure($('#eC').value);
-  const v={url,title:$('#eN').value.trim()||dom(url),cat:cat===NONE?'':cat,tags:$('#eG').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),notes:$('#eD').value.trim()};
+  const v={url,title:$('#eN').value.trim()||dom(url),cat:cat===NONE?'':cat,tags:$('#eG').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),notes:$('#eD').value.trim(),color:lDraft||''};
   if(editId)Object.assign(S.links.find(x=>x.id===editId),v);
   else S.links.push({id:uid(),fav:false,at:Date.now(),...v});
   close();save();
