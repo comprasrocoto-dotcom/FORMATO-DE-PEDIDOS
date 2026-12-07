@@ -78,6 +78,10 @@ h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
 .ops{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
 .ops button{min-height:38px;padding:0 12px;font-size:14px;background:transparent}
 .ops .cat{margin-right:auto;font-size:13px;color:var(--mute);background:transparent;border:0;padding:0;min-height:0}
+.acc{grid-column:1/-1;margin:6px 0 0;font-size:14px;font-weight:600;background:var(--bg);border-radius:8px;padding:6px 10px;overflow-wrap:anywhere}
+.bchips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:13px;color:var(--mute)}
+.bchip{min-height:30px;padding:0 10px;font-size:13px;border-radius:99px;border:1px solid var(--line);border-left:4px solid var(--c);background:var(--bg)}
+.ops .sp{margin-right:auto}
 .star.on{color:#c79400;border-color:#c79400}
 .empty{text-align:center;padding:50px 20px;color:var(--mute);background:var(--card);border-radius:14px}
 .empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
@@ -99,6 +103,18 @@ h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
 .dlg .end{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .dlg .help{font-size:14px;color:var(--mute);margin:0}
 .dlg .msg{font-size:14px;color:#2335ff;font-weight:600;min-height:1em;margin:0}
+.bhead{display:flex;justify-content:space-between;align-items:end;gap:8px}
+.lnk{background:transparent;border:0;color:#2335ff;padding:0;min-height:32px;font-size:14px;justify-self:start}
+.blist{display:grid;gap:6px;max-height:280px;overflow-y:auto}
+.brow{display:grid;gap:6px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);border-left:6px solid var(--c)}
+.brow.on{background:color-mix(in srgb,var(--c) 10%,var(--bg))}
+.bchk{display:flex!important;flex-direction:row;align-items:center;gap:8px;font-size:16px!important;cursor:pointer;min-height:32px}
+.bchk input{width:20px;height:20px;min-height:0;accent-color:var(--c)}
+.brow .accin{min-height:40px!important;font-size:15px!important}
+.alist{display:grid;gap:6px;max-height:340px;overflow-y:auto}
+.arow{display:flex!important;flex-direction:row;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.arow input{width:20px;height:20px;min-height:0}
+.arow small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .prev{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:var(--c);color:var(--t);font:700 20px "Archivo Narrow",sans-serif;overflow-wrap:anywhere}
 .prev span{font-size:32px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -134,16 +150,25 @@ h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
   <h2 id="eT">Nuevo enlace</h2>
   <label>Dirección (URL)<input id="eU" required placeholder="https://…" inputmode="url" autocomplete="off"></label>
   <label>Título<input id="eN" placeholder="Si lo dejas vacío uso el dominio"></label>
-  <div class="f2">
-    <label>Marca<select id="eC"></select></label>
-    <label>Etiquetas<input id="eG" placeholder="separadas, por, comas"></label>
-  </div>
-  <label>Notas<textarea id="eD" placeholder="Para qué sirve, usuario, recordatorios…"></textarea></label>
+  <div class="bhead"><label>¿En qué marcas o sedes aparece?</label><button type="button" class="lnk" id="eSelAll">Marcar todas</button></div>
+  <div class="blist" id="eBr"></div>
+  <p class="help">Marca cada sede que usa este enlace y escribe con qué acceso entra (usuario, rol, perfil). No guardes contraseñas aquí.</p>
+  <button type="button" class="lnk" id="eNewB">+ Nueva marca o sede</button>
+  <label>Etiquetas<input id="eG" placeholder="separadas, por, comas"></label>
+  <label>Notas<textarea id="eD" placeholder="Para qué sirve, recordatorios…"></textarea></label>
   <div><label>Color de la tarjeta</label></div>
   <div class="chips sw" id="eCols"></div>
   <p class="msg" id="eM"></p>
   <div class="end"><button type="button" data-close>Cancelar</button><button class="btn-p" type="submit">Guardar</button></div>
 </form></div>
+
+<div class="ov" id="ovAtt" hidden><div class="dlg">
+  <h2 id="aT">Anexar enlaces</h2>
+  <p class="help">Elige enlaces que ya creaste en otras sedes para que también aparezcan aquí.</p>
+  <div class="alist" id="aL"></div>
+  <label>Acceso en esta sede (opcional)<input id="aAcc" placeholder="Usuario, rol o perfil para todos los que marques"></label>
+  <div class="end"><button type="button" data-close>Cancelar</button><button class="btn-p" type="button" id="aGo">Anexar</button></div>
+</div></div>
 
 <div class="ov" id="ovImp" hidden><div class="dlg">
   <h2>Importar enlaces</h2>
@@ -182,6 +207,9 @@ if(!Array.isArray(S.links))S.links=[];
 if(!S.brands||typeof S.brands!=='object')S.brands={};
 if(S.sample){S.links=S.links.filter(l=>!/^s\d$/.test(l.id));S.sample=false}
 const NONE='Sin marca';
+/* Cada enlace puede estar en varias marcas/sedes (cats) con un acceso distinto en cada una (access) */
+const normL=l=>{if(!Array.isArray(l.cats))l.cats=(l.cat||'').trim()?[l.cat.trim()]:[];delete l.cat;l.cats=[...new Set(l.cats.map(c=>String(c).trim()).filter(c=>c&&c!==NONE))];if(!l.access||typeof l.access!=='object')l.access={};return l};
+S.links.forEach(normL);
 const PAL=['#2335ff','#e8452c','#0f9d76','#b44be1','#f08a00','#0a8ec2','#d6336c','#12131a','#ffd23f','#7a4dff','#5c6b00','#8a5a44','#ff8fa3','#00b3a4'];
 const EMC={
 'Negocio':'📦 🛒 💰 💵 💳 🧾 📊 📈 📉 📋 📌 📎 🗂️ 📁 🗃️ 🏷️ 💼 🏪 🏬 🏭 🏢 🏦 🧮 🖨️ 📞 📧 ✉️ 📝 ✏️ 🔖 🗓️ ⏰ ⌛ 🔐 🔑 🤝 💡 ⚙️ 🔧 🔨 🛠️ 🧰 📣 🏆 🥇 🎯 ✅ 📢 💎 🪙',
@@ -202,28 +230,34 @@ const dom=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){retur
 const okUrl=u=>/^https?:\/\//i.test(u);
 const norm=u=>{u=String(u||'').trim();if(!u)return'';if(!/^[a-z][a-z0-9+.-]*:/i.test(u))u='https://'+u;return u};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const catOf=l=>(l.cat||'').trim()||NONE;
+const catsOf=l=>l.cats.length?l.cats:[NONE];
+const inB=(l,n)=>catsOf(l).includes(n);
 const B=n=>{const b=S.brands[n]||{};return {name:n,emoji:b.emoji||'🔗',color:okCol(b.color)?b.color:hashC(n)}};
 function ensure(n){n=(n||'').trim()||NONE;if(!S.brands[n])S.brands[n]={emoji:n===NONE?'🔗':'📁',color:hashC(n),at:Date.now()};return n}
-function brandList(){const names=new Set(Object.keys(S.brands));for(const l of S.links)names.add(catOf(l));
-  return [...names].map(n=>({...B(n),n:S.links.filter(l=>catOf(l)===n).length})).sort((a,b)=>a.name===NONE?1:b.name===NONE?-1:a.name.localeCompare(b.name,'es'))}
+function brandList(){const names=new Set(Object.keys(S.brands));for(const l of S.links)catsOf(l).forEach(c=>names.add(c));
+  return [...names].map(n=>({...B(n),n:S.links.filter(l=>inB(l,n)).length})).sort((a,b)=>a.name===NONE?1:b.name===NONE?-1:a.name.localeCompare(b.name,'es'))}
+const plural=(n,a,b)=>n+' '+(n===1?a:b);
 let cur=null,q='',art=null,canSave=true,timer=null,editId=null,brandEdit=null,bDraft=null;
-if(location.hash.length>1){try{const h=decodeURIComponent(location.hash.slice(1));if(h==='favoritos')cur='__fav'}catch(e){}}
 
-function card(l){const b=B(catOf(l)),d=dom(l.url),href=okUrl(l.url)?esc(l.url):'#',col=okCol(l.color)?l.color:b.color;
+function card(l){
+  const real=cur&&cur!=='__fav',home=real?B(cur):B(catsOf(l)[0]),d=dom(l.url),href=okUrl(l.url)?esc(l.url):'#',col=okCol(l.color)?l.color:home.color;
+  const acc=real?(l.access[cur]||''):'';
+  const others=catsOf(l).filter(c=>c!==cur&&c!==NONE);
   return `<article class="card" style="--c:${col};--t:${inkOn(col)}">
     <div class="ico" aria-hidden="true">${esc((l.title||d||'?').trim().charAt(0).toUpperCase())}</div>
     <a class="t" href="${href}" target="_blank" rel="noopener noreferrer">${esc(l.title||d)}</a>
     <div class="dom">${esc(d)}</div>
+    ${acc?`<p class="acc">🔑 ${esc(acc)}</p>`:''}
     ${l.notes?`<p class="desc">${esc(l.notes)}</p>`:''}
     ${(l.tags||[]).length?`<div class="tags">${l.tags.map(g=>`<span class="tag">#${esc(g)}</span>`).join('')}</div>`:''}
-    <div class="ops">${cur&&cur!=='__fav'?'<span class="cat"></span>':`<button class="cat" data-open="${esc(catOf(l))}">${esc(b.emoji+' '+b.name)}</button>`}
+    ${others.length?`<div class="bchips"><span>${real?'También en:':'En:'}</span>${others.map(c=>{const b=B(c),a=l.access[c];return `<button class="bchip" data-open="${esc(c)}" style="--c:${b.color}"${a?` title="Acceso: ${esc(a)}"`:''}>${esc(b.emoji+' '+c)}</button>`}).join('')}</div>`:''}
+    <div class="ops"><span class="sp"></span>
       <button class="star${l.fav?' on':''}" data-fav="${esc(l.id)}" aria-label="Favorito">${l.fav?'★':'☆'}</button>
       <button data-copy="${esc(l.id)}">Copiar</button>
       <button data-edit="${esc(l.id)}">Editar</button>
       <button data-del="${esc(l.id)}">Borrar</button></div>
   </article>`}
-const match=l=>{const t=q.toLowerCase();return !t||[l.title,l.url,l.notes,catOf(l),(l.tags||[]).join(' ')].join(' ').toLowerCase().includes(t)};
+const match=l=>{const t=q.toLowerCase();return !t||[l.title,l.url,l.notes,catsOf(l).join(' '),Object.values(l.access).join(' '),(l.tags||[]).join(' ')].join(' ').toLowerCase().includes(t)};
 const sortL=a=>a.sort((x,y)=>(y.fav-x.fav)||(y.at||0)-(x.at||0));
 
 function render(){
@@ -233,29 +267,28 @@ function render(){
   if(!cur){
     top.style.removeProperty('--band');top.style.removeProperty('--bandInk');
     $('#h1').innerHTML='<span>Mis enlaces</span>';
-    $('#count').textContent=bl.length+(bl.length===1?' marca':' marcas')+' · '+n+(n===1?' enlace':' enlaces');
+    $('#count').textContent=plural(bl.length,'marca','marcas')+' · '+plural(n,'enlace','enlaces');
     $('#acts').innerHTML='<button class="add" id="aBrand">+ Nueva marca</button><button id="aLink">+ Enlace</button><button id="bImp">Importar</button><button id="bExp">Exportar</button>';
     $('#q').placeholder='Buscar en todas las marcas…';
     const favs=S.links.filter(l=>l.fav).length;
-    const tiles=bl.filter(b=>!q||b.name.toLowerCase().includes(q.toLowerCase())).map(b=>`<div class="bw"><button class="brand" data-open="${esc(b.name)}" style="--c:${b.color};--t:${inkOn(b.color)}"><span class="em">${esc(b.emoji)}</span><span><b>${esc(b.name)}</b><br><small>${b.n} ${b.n===1?'enlace':'enlaces'}</small></span></button><div class="bops"><button data-bedit="${esc(b.name)}" aria-label="Editar ${esc(b.name)}" title="Editar">✏️</button><button data-bdel="${esc(b.name)}" aria-label="Borrar ${esc(b.name)}" title="Borrar">🗑️</button></div></div>`).join('');
-    const favTile=favs&&!q?`<button class="brand" data-open="__fav" style="--c:#ffd23f;--t:#12131a"><span class="em">⭐</span><span><b>Favoritos</b><br><small>${favs} ${favs===1?'enlace':'enlaces'}</small></span></button>`:'';
+    const tiles=bl.filter(b=>!q||b.name.toLowerCase().includes(q.toLowerCase())).map(b=>`<div class="bw"><button class="brand" data-open="${esc(b.name)}" style="--c:${b.color};--t:${inkOn(b.color)}"><span class="em">${esc(b.emoji)}</span><span><b>${esc(b.name)}</b><br><small>${plural(b.n,'enlace','enlaces')}</small></span></button><div class="bops"><button data-bedit="${esc(b.name)}" aria-label="Editar ${esc(b.name)}" title="Editar">✏️</button><button data-bdel="${esc(b.name)}" aria-label="Borrar ${esc(b.name)}" title="Borrar">🗑️</button></div></div>`).join('');
+    const favTile=favs&&!q?`<button class="brand" data-open="__fav" style="--c:#ffd23f;--t:#12131a"><span class="em">⭐</span><span><b>Favoritos</b><br><small>${plural(favs,'enlace','enlaces')}</small></span></button>`:'';
     let html=`<div class="brands">${favTile}${tiles}${q?'':'<button class="brand new" id="nBrand">+ Nueva marca</button>'}</div>`;
-    if(!bl.length&&!q)html=`<div class="empty"><strong>Crea tu primera marca</strong>Cada marca es un botón con su emoji y color. Dentro guardas sus enlaces.<br><button class="btn-p" id="nBrand2">+ Nueva marca</button></div>`;
+    if(!bl.length&&!q)html=`<div class="empty"><strong>Crea tu primera marca</strong>Cada marca o sede es un botón con su emoji y color. Un mismo enlace puede estar en varias.<br><button class="btn-p" id="nBrand2">+ Nueva marca</button></div>`;
     if(q){const r=sortL(S.links.filter(match));html+=`<h2 class="sec">Enlaces que coinciden (${r.length})</h2>`+(r.length?`<div class="grid">${r.map(card).join('')}</div>`:`<div class="empty"><strong>Nada coincide</strong>Prueba otra palabra.</div>`)}
     $('#view').innerHTML=html;
   }else{
     const fav=cur==='__fav',b=fav?{name:'Favoritos',emoji:'⭐',color:'#ffd23f'}:B(cur);
     top.style.setProperty('--band',b.color);top.style.setProperty('--bandInk',inkOn(b.color));
     $('#h1').innerHTML=`<span class="em">${esc(b.emoji)}</span><span>${esc(b.name)}</span>`;
-    const all=S.links.filter(l=>fav?l.fav:catOf(l)===cur);
-    $('#count').textContent=all.length+(all.length===1?' enlace':' enlaces');
-    $('#acts').innerHTML=(fav?'':'<button class="add" id="aLink">+ Nuevo enlace</button><button id="aEditB">Emoji, color y nombre</button><button id="aDelB">🗑️ Borrar marca</button>');
+    const all=S.links.filter(l=>fav?l.fav:inB(l,cur));
+    $('#count').textContent=plural(all.length,'enlace','enlaces');
+    $('#acts').innerHTML=(fav?'':'<button class="add" id="aLink">+ Nuevo enlace</button>'+(S.links.some(l=>!inB(l,cur))?'<button id="aAttach">📎 Anexar existentes</button>':'')+'<button id="aEditB">Emoji, color y nombre</button><button id="aDelB">🗑️ Borrar marca</button>');
     $('#q').placeholder='Buscar en '+b.name+'…';
     const r=sortL(all.filter(match));
-    $('#view').innerHTML=r.length?`<div class="grid">${r.map(card).join('')}</div>`:`<div class="empty"><strong>${all.length?'Nada coincide':'Esta marca aún no tiene enlaces'}</strong>${all.length?'Prueba otra palabra.':''}${!all.length&&!fav?'<br><button class="btn-p" id="aLink2">+ Agregar el primero</button>':''}</div>`;
+    $('#view').innerHTML=r.length?`<div class="grid">${r.map(card).join('')}</div>`:`<div class="empty"><strong>${all.length?'Nada coincide':'Esta marca aún no tiene enlaces'}</strong>${all.length?'Prueba otra palabra.':''}${!all.length&&!fav?'<br><button class="btn-p" id="aLink2">+ Agregar enlace</button>':''}</div>`;
   }
-  const opts=bl.map(b=>`<option value="${esc(b.name)}">${esc(b.emoji+' '+b.name)}</option>`).join('')+'<option value="__new">+ Nueva marca…</option>';
-  $('#eC').innerHTML=opts;$('#iC').innerHTML=opts;
+  $('#iC').innerHTML=bl.map(b=>`<option value="${esc(b.name)}">${esc(b.emoji+' '+b.name)}</option>`).join('')+'<option value="__new">+ Nueva marca…</option>';
 }
 function go(b){cur=b;q='';$('#q').value='';render();scrollTo(0,0)}
 
@@ -274,11 +307,11 @@ async function pub(){
   catch(e){const m=String(e&&(e.code||e.message||e));if(/not_granted|not_writer/.test(m)){canSave=false;$('#ro').hidden=false}}
 }
 
-const open=id=>{$(id).hidden=false;const f=$(id).querySelector('input:not([type=file]),textarea');f&&f.focus()};
+const open=id=>{$(id).hidden=false;const f=$(id).querySelector('input:not([type=file]):not([type=checkbox]),textarea');f&&f.focus()};
 const close=()=>document.querySelectorAll('.ov').forEach(o=>o.hidden=true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
-/* Marca: crear / editar */
+/* Marca: crear / editar / borrar */
 function drawBrand(){
   const c=bDraft.color;$('#bPrev').style.cssText=`--c:${c};--t:${inkOn(c)}`;
   $('#bPrev span').textContent=$('#bE').value.trim()||'🔗';$('#bPrev b').textContent=$('#bN').value.trim()||'Nombre de la marca';
@@ -305,7 +338,14 @@ $('#fBrand').addEventListener('submit',e=>{
   if(!name){$('#bM').textContent='Ponle un nombre a la marca.';return}
   if(name!==brandEdit&&brandList().some(b=>b.name.toLowerCase()===name.toLowerCase())){$('#bM').textContent='Ya tienes una marca con ese nombre.';return}
   const val={emoji:$('#bE').value.trim()||'🔗',color:bDraft.color,at:(S.brands[brandEdit]||{}).at||Date.now()};
-  if(brandEdit&&brandEdit!==name){delete S.brands[brandEdit];for(const l of S.links)if(catOf(l)===brandEdit)l.cat=name===NONE?'':name}
+  if(brandEdit&&brandEdit!==name){
+    delete S.brands[brandEdit];
+    for(const l of S.links){
+      if(brandEdit===NONE&&!l.cats.length&&name!==NONE)l.cats=[name];
+      else if(l.cats.includes(brandEdit))l.cats=[...new Set(l.cats.map(c=>c===brandEdit?name:c))].filter(c=>c!==NONE);
+      if(brandEdit in l.access){if(name!==NONE)l.access[name]=l.access[brandEdit];delete l.access[brandEdit]}
+    }
+  }
   S.brands[name]=val;
   const after=bDraft.after;close();
   if(cur===brandEdit&&brandEdit)cur=name;
@@ -313,50 +353,75 @@ $('#fBrand').addEventListener('submit',e=>{
 });
 $('#bDel').addEventListener('click',()=>delBrand(brandEdit));
 function delBrand(name){
-  const n=S.links.filter(l=>catOf(l)===name).length;close();
+  const ls=S.links.filter(l=>inB(l,name)),n=ls.length,only=ls.filter(l=>catsOf(l).length===1).length,shared=n-only;close();
   $('#dT').textContent='¿Borrar la marca '+name+'?';
-  $('#dN').textContent=n?`Tiene ${n} ${n===1?'enlace':'enlaces'}. Puedes pasarlos a «${NONE}» o borrarlos junto con la marca. Esto no se puede deshacer.`:'La marca no tiene enlaces.';
-  $('#dBtns').innerHTML='<button type="button" data-close>Cancelar</button>'+(n&&name!==NONE?'<button type="button" id="dMove">Borrar marca y conservar enlaces</button>':'')+`<button type="button" class="btn-d" id="dAll">${n?'Borrar marca y enlaces':'Borrar marca'}</button>`;
+  $('#dN').textContent=!n?'La marca no tiene enlaces.':(shared?plural(shared,'enlace también está','enlaces también están')+' en otras marcas y se quedan allí. ':'')+(only?plural(only,'enlace solo está','enlaces solo están')+` aquí: puedes pasar${only===1?'lo':'los'} a «${NONE}» o borrar${only===1?'lo':'los'}. `:'')+'Esto no se puede deshacer.';
+  $('#dBtns').innerHTML='<button type="button" data-close>Cancelar</button>'+(only&&name!==NONE?'<button type="button" id="dMove">Borrar marca y conservar enlaces</button>':'')+`<button type="button" class="btn-d" id="dAll">${only?'Borrar marca y sus enlaces':'Borrar marca'}</button>`;
   open('#ovDel');
+  const strip=()=>{for(const l of S.links){l.cats=l.cats.filter(c=>c!==name);delete l.access[name]}};
   const done=()=>{delete S.brands[name];close();if(cur===name)cur=null;save()};
-  $('#dAll').onclick=()=>{S.links=S.links.filter(l=>catOf(l)!==name);done()};
-  if($('#dMove'))$('#dMove').onclick=()=>{for(const l of S.links)if(catOf(l)===name)l.cat='';ensure(NONE);done()};
+  $('#dAll').onclick=()=>{S.links=S.links.filter(l=>!(inB(l,name)&&catsOf(l).length===1));strip();done()};
+  if($('#dMove'))$('#dMove').onclick=()=>{strip();ensure(NONE);done()};
 }
 
-/* Enlaces */
-let lDraft=null;
+/* Enlaces: un enlace, varias sedes, un acceso por sede */
+let lDraft=null,eSel={};
 function drawLinkCols(){
   $('#eCols').innerHTML=`<button type="button" class="auto${lDraft?'':' on'}" data-c="">Igual que la marca</button>`+PAL.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}"${c===lDraft?' class="on"':''}></button>`).join('')+'<input type="color" id="eCustom" aria-label="Otro color">';
-  $('#eCustom').value=lDraft||B($('#eC').value||NONE).color;
+  $('#eCustom').value=lDraft||B(Object.keys(eSel)[0]||cur&&cur!=='__fav'&&cur||NONE).color;
 }
 $('#eCols').addEventListener('click',e=>{const b=e.target.closest('button');if(b){lDraft=b.dataset.c||null;drawLinkCols()}});
 $('#eCols').addEventListener('input',e=>{if(e.target.id==='eCustom'){lDraft=e.target.value;for(const x of $('#eCols').querySelectorAll('button'))x.classList.toggle('on',x.dataset.c===lDraft)}});
+function drawSel(){
+  const bl=brandList().filter(b=>b.name!==NONE);
+  $('#eBr').innerHTML=bl.length?bl.map(b=>{const on=b.name in eSel;return `<div class="brow${on?' on':''}" style="--c:${b.color}"><label class="bchk"><input type="checkbox" data-b="${esc(b.name)}"${on?' checked':''}><span>${esc(b.emoji)}</span> ${esc(b.name)}</label>${on?`<input class="accin" data-b="${esc(b.name)}" value="${esc(eSel[b.name])}" placeholder="Acceso en esta sede: usuario, rol…" aria-label="Acceso en ${esc(b.name)}">`:''}</div>`}).join(''):'<p class="help">Aún no tienes marcas. Crea una con el botón de abajo.</p>';
+  $('#eSelAll').hidden=bl.length<2;$('#eSelAll').textContent=bl.every(b=>b.name in eSel)?'Quitar todas':'Marcar todas';
+}
+$('#eBr').addEventListener('change',e=>{const c=e.target.closest('input[type=checkbox]');if(!c)return;const n=c.dataset.b;if(c.checked)eSel[n]=eSel[n]||'';else delete eSel[n];drawSel();if(c.checked){const i=[...$('#eBr').querySelectorAll('.accin')].find(x=>x.dataset.b===n);i&&i.focus()}});
+$('#eBr').addEventListener('input',e=>{if(e.target.classList.contains('accin'))eSel[e.target.dataset.b]=e.target.value});
+$('#eSelAll').addEventListener('click',()=>{const bl=brandList().filter(b=>b.name!==NONE);if(bl.every(b=>b.name in eSel))eSel={};else for(const b of bl)eSel[b.name]=eSel[b.name]||'';drawSel()});
+$('#eNewB').addEventListener('click',()=>{const keep=Object.fromEntries(['eU','eN','eG','eD'].map(k=>[k,$('#'+k).value]));$('#ovEdit').hidden=true;
+  editBrand(null,name=>{open('#ovEdit');for(const k in keep)$('#'+k).value=keep[k];eSel[name]='';drawSel()})});
 function edit(id){
-  editId=id;const l=S.links.find(x=>x.id===id)||{};
+  editId=id;const l=S.links.find(x=>x.id===id)||{cats:[],access:{}};
   lDraft=okCol(l.color)?l.color:null;
-  if(!id&&!brandList().length)ensure(NONE),render();
+  eSel={};for(const c of l.cats)eSel[c]=l.access[c]||'';
+  if(!id&&cur&&cur!=='__fav'&&cur!==NONE)eSel[cur]='';
   $('#eT').textContent=id?'Editar enlace':'Nuevo enlace';
   $('#eU').value=l.url||'';$('#eN').value=l.title||'';
-  $('#eC').value=id?catOf(l):(cur&&cur!=='__fav'?cur:brandList()[0].name);
   $('#eG').value=(l.tags||[]).join(', ');$('#eD').value=l.notes||'';$('#eM').textContent='';delete $('#eM').dataset.warned;
-  drawLinkCols();open('#ovEdit');
+  drawSel();drawLinkCols();open('#ovEdit');
 }
-const pickNew=sel=>{const keep=Object.fromEntries(['eU','eN','eG','eD','iT'].map(k=>[k,$('#'+k).value])),wasEdit=sel.id==='eC',ov=wasEdit?'#ovEdit':'#ovImp';
-  editBrand(null,name=>{open(ov);for(const k in keep)$('#'+k).value=keep[k];sel.value=name})};
-$('#eC').addEventListener('change',e=>{if(e.target.value==='__new'){e.target.value=brandList()[0].name;$('#ovEdit').hidden=true;pickNew(e.target)}});
-$('#iC').addEventListener('change',e=>{if(e.target.value==='__new'){e.target.value=brandList()[0].name;$('#ovImp').hidden=true;pickNew(e.target)}});
 $('#fEdit').addEventListener('submit',e=>{
   e.preventDefault();
-  const url=norm($('#eU').value);
-  if(!okUrl(url)){$('#eM').textContent='Escribe una dirección que empiece por http:// o https://';return}
+  const url=norm($('#eU').value),M=$('#eM');
+  if(!okUrl(url)){M.textContent='Escribe una dirección que empiece por http:// o https://';return}
+  const cats=Object.keys(eSel),access={};for(const c of cats)if(eSel[c].trim())access[c]=eSel[c].trim();
   const dup=S.links.find(x=>x.url===url&&x.id!==editId);
-  if(dup&&!$('#eM').dataset.warned){$('#eM').textContent='Ya tienes este enlace en '+catOf(dup)+' como «'+(dup.title||dom(url))+'». Pulsa Guardar otra vez para duplicarlo.';$('#eM').dataset.warned='1';return}
-  const cat=ensure($('#eC').value);
-  const v={url,title:$('#eN').value.trim()||dom(url),cat:cat===NONE?'':cat,tags:$('#eG').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),notes:$('#eD').value.trim(),color:lDraft||''};
+  if(dup&&!editId){
+    if(!M.dataset.warned){M.textContent=`Este enlace ya existe como «${dup.title||dom(url)}» en ${catsOf(dup).join(', ')}. Pulsa Guardar otra vez y le agrego las sedes que marcaste.`;M.dataset.warned='1';return}
+    dup.cats=[...new Set([...dup.cats,...cats])];Object.assign(dup.access,access);close();save();return;
+  }
+  if(dup&&!M.dataset.warned){M.textContent='Ya tienes otro enlace con esta dirección. Pulsa Guardar otra vez para dejarlos separados.';M.dataset.warned='1';return}
+  const v={url,title:$('#eN').value.trim()||dom(url),cats,access,tags:$('#eG').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),notes:$('#eD').value.trim(),color:lDraft||''};
   if(editId)Object.assign(S.links.find(x=>x.id===editId),v);
   else S.links.push({id:uid(),fav:false,at:Date.now(),...v});
   close();save();
 });
+
+/* Anexar enlaces existentes a la sede abierta */
+function attach(){
+  const ls=sortL(S.links.filter(l=>!inB(l,cur)));
+  $('#aT').textContent='Anexar enlaces a '+cur;
+  $('#aL').innerHTML=ls.map(l=>`<label class="arow"><input type="checkbox" value="${esc(l.id)}"><span><b>${esc(l.title||dom(l.url))}</b><small>${esc(dom(l.url))} · en ${esc(catsOf(l).join(', '))}</small></span></label>`).join('');
+  $('#aAcc').value='';open('#ovAtt');
+}
+$('#aGo').addEventListener('click',()=>{
+  const ids=[...$('#aL').querySelectorAll('input:checked')].map(i=>i.value),acc=$('#aAcc').value.trim();
+  for(const l of S.links)if(ids.includes(l.id)){l.cats=[...new Set([...l.cats,cur])];if(acc)l.access[cur]=acc}
+  close();save();
+});
+
 let delId=null;
 $('#view').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -367,28 +432,36 @@ $('#view').addEventListener('click',async e=>{
   else if(b.id==='aLink2')edit(null);
   else if(d.fav){const l=S.links.find(x=>x.id===d.fav);l.fav=!l.fav;save()}
   else if(d.edit)edit(d.edit);
-  else if(d.del){delId=d.del;const l=S.links.find(x=>x.id===delId);$('#dT').textContent='¿Borrar este enlace?';$('#dN').textContent=(l.title||'')+' — '+l.url;
-    $('#dBtns').innerHTML='<button type="button" data-close>Cancelar</button><button type="button" class="btn-d" id="dLink">Borrar</button>';open('#ovDel');
-    $('#dLink').onclick=()=>{S.links=S.links.filter(x=>x.id!==delId);close();save()}}
+  else if(d.del){delId=d.del;const l=S.links.find(x=>x.id===delId),many=catsOf(l).length>1&&cur&&cur!=='__fav';
+    $('#dT').textContent='¿Borrar este enlace?';$('#dN').textContent=(l.title||'')+' — '+l.url+(many?` · Está en ${plural(catsOf(l).length,'sede','sedes')}.`:'');
+    $('#dBtns').innerHTML='<button type="button" data-close>Cancelar</button>'+(many?`<button type="button" id="dOne">Quitar solo de ${esc(cur)}</button>`:'')+`<button type="button" class="btn-d" id="dLink">${many?'Borrar de todas':'Borrar'}</button>`;open('#ovDel');
+    $('#dLink').onclick=()=>{S.links=S.links.filter(x=>x.id!==delId);close();save()};
+    if(many)$('#dOne').onclick=()=>{l.cats=l.cats.filter(c=>c!==cur);delete l.access[cur];close();save()}}
   else if(d.copy){const l=S.links.find(x=>x.id===d.copy);try{await navigator.clipboard.writeText(l.url);b.textContent='¡Copiado!'}catch(_){b.textContent='No se pudo'}setTimeout(()=>b.textContent='Copiar',1400)}
 });
 document.addEventListener('click',e=>{if(e.target.matches('[data-close]')||e.target.classList.contains('ov'))close()});
 $('#acts').addEventListener('click',e=>{const id=e.target.closest('button')?.id;
   if(id==='aBrand')editBrand(null,name=>go(name));
   else if(id==='aLink')edit(null);
+  else if(id==='aAttach')attach();
   else if(id==='aEditB')editBrand(cur);
   else if(id==='aDelB')delBrand(cur);
   else if(id==='bImp'){$('#iM').textContent='';$('#iT').value='';$('#iF').value='';if(!brandList().length){ensure(NONE);render()}open('#ovImp')}
   else if(id==='bExp'){$('#xT').value=asJson();$('#xM').textContent='';open('#ovExp')}});
 $('#bBack').addEventListener('click',()=>go(null));
 $('#q').addEventListener('input',e=>{q=e.target.value;render()});
+$('#iC').addEventListener('change',e=>{if(e.target.value==='__new'){const keep=$('#iT').value;e.target.value=brandList()[0].name;$('#ovImp').hidden=true;
+  editBrand(null,name=>{open('#ovImp');$('#iT').value=keep;$('#iC').value=name})}});
 
 function addMany(items,brands){
   if(brands)for(const k in brands)if(!S.brands[k])S.brands[k]=brands[k];
-  const have=new Set(S.links.map(l=>l.url));let n=0,skip=0,t=Date.now();
-  for(const it of items){const url=norm(it.url);if(!okUrl(url))continue;if(have.has(url)){skip++;continue}
-    have.add(url);const cat=ensure(it.cat);S.links.push({id:uid(),url,title:(it.title||'').trim()||dom(url),cat:cat===NONE?'':cat,tags:it.tags||[],notes:it.notes||'',fav:!!it.fav,at:it.at||t++});n++}
-  save();return `Agregados ${n} enlaces`+(skip?` · ${skip} ya existían y se omitieron`:'');
+  const byUrl=new Map(S.links.map(l=>[l.url,l]));let n=0,m=0,t=Date.now();
+  for(const raw of items){const it=normL({...raw}),url=norm(it.url);if(!okUrl(url))continue;it.cats.forEach(ensure);
+    const ex=byUrl.get(url);
+    if(ex){const before=ex.cats.length;ex.cats=[...new Set([...ex.cats,...it.cats])];Object.assign(ex.access,it.access);if(ex.cats.length>before)m++;continue}
+    const l={id:uid(),url,title:(it.title||'').trim()||dom(url),cats:it.cats,access:it.access,tags:it.tags||[],notes:it.notes||'',fav:!!it.fav,color:it.color||'',at:it.at||t++};
+    S.links.push(l);byUrl.set(url,l);n++}
+  save();return `Agregados ${n} enlaces`+(m?` · ${m} que ya existían quedaron anexados a más sedes`:'');
 }
 function parseBookmarks(html){
   const doc=new DOMParser().parseFromString(html,'text/html'),out=[],skip=/^(barra de marcadores|bookmarks bar|bookmarks toolbar|barra de herramientas de marcadores|otros marcadores|other bookmarks|favoritos|favorites bar|barra de favoritos|marcadores|bookmarks)$/i;
@@ -413,13 +486,13 @@ $('#iGo').addEventListener('click',()=>{
   $('#iM').textContent=items.length?addMany(items):'Pega al menos una dirección.';
   if(items.length)$('#iT').value='';
 });
-const asList=()=>brandList().map(b=>b.emoji+' '+b.name+'\n'+S.links.filter(l=>catOf(l)===b.name).map(l=>'- '+(l.title||'')+' | '+l.url).join('\n')).join('\n\n');
+const asList=()=>brandList().map(b=>b.emoji+' '+b.name+'\n'+S.links.filter(l=>inB(l,b.name)).map(l=>'- '+(l.title||'')+' | '+l.url+(l.access[b.name]?' | acceso: '+l.access[b.name]:'')).join('\n')).join('\n\n');
 const asJson=()=>JSON.stringify({brands:S.brands,links:S.links.map(({id,...r})=>r)},null,1);
 $('#xL').addEventListener('click',()=>$('#xT').value=asList());
 $('#xJ').addEventListener('click',()=>$('#xT').value=asJson());
 $('#xC').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#xT').value);$('#xM').textContent='Copiado. Pégalo en un archivo o nota para guardarlo.'}catch(_){$('#xT').select();$('#xM').textContent='Selecciona el texto y cópialo con Ctrl+C.'}});
 
-for(const l of S.links)ensure(catOf(l));
+for(const l of S.links)catsOf(l).forEach(ensure);
 render();
 if(MODE==='claude'){let tries=0;const hook=()=>{if(window.claude&&window.claude.use){window.claude.use('artifact').then(a=>{art=a}).catch(()=>{})}else if(tries++<40)setTimeout(hook,250)};hook()}
 }
