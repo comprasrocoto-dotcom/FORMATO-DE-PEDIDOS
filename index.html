@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sistema Unificado</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='48' height='48' rx='12' fill='%23e6c87a'/%3E%3Cpath d='M14 14L24 24M34 14L24 24M14 34L24 24M34 34L24 24' stroke='%232f3e56' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='13' r='5.5' fill='%23b5614e'/%3E%3Ccircle cx='35' cy='13' r='5.5' fill='%235e7d6a'/%3E%3Ccircle cx='13' cy='35' r='5.5' fill='%234f7c8a'/%3E%3Ccircle cx='35' cy='35' r='5.5' fill='%237d6b91'/%3E%3Ccircle cx='24' cy='24' r='8' fill='%232f3e56'/%3E%3Ccircle cx='24' cy='24' r='3.2' fill='%23e6c87a'/%3E%3C/svg%3E">
-<meta name="claude:search" content="Sistema Unificado: tablero de enlaces y accesos agrupados por marca o sede. Cada marca es un botón grande con su propio emoji y color; al tocarlo se abren sus enlaces, que puedes agregar, editar, marcar como favoritos, buscar e importar desde los marcadores del navegador. Parecido a una página de inicio con accesos directos o un bookmark manager.">
+<meta name="claude:search" content="Sistema Unificado: tablero de enlaces y accesos agrupados por marca o sede, con usuarios y claves. Cada marca es un botón grande con su propio emoji y color; al tocarlo se abren sus enlaces, que puedes agregar, editar, marcar como favoritos, buscar e importar desde los marcadores del navegador. Parecido a una página de inicio con accesos directos o un bookmark manager.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +42,9 @@ h1 .em{font-size:.9em;line-height:1}
 .sbox{display:flex;gap:10px;flex-wrap:wrap}
 #q{flex:1 1 260px;min-height:52px;border-radius:12px;border:0;padding:0 18px;font-size:17px;background:#fff;color:#12131a}
 </style>
+<div id="app" hidden>
 <header class="top" id="top"><div class="top-in">
+  <div class="userbar" id="userbar"></div>
   <div class="row1">
     <div>
       <button class="back" id="bBack" hidden>← Todas las marcas</button>
@@ -91,9 +93,10 @@ h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
 .empty button{margin-top:14px}
 </style>
 <main class="main">
-  <div class="note" id="ro" hidden>No se pudieron guardar los cambios aquí. Usa Exportar para no perder tus enlaces.</div>
+  <div class="note up" id="up" hidden><span id="upTxt"></span><span class="upb"><button class="btn-p" id="upGo">Subir al sistema</button><button id="upNo">No, gracias</button></span></div>
   <div id="view"></div>
 </main>
+</div>
 
 <style>
 .ov{position:fixed;inset:0;background:rgba(8,10,25,.55);display:grid;place-items:center;padding:16px;z-index:9}
@@ -198,37 +201,108 @@ h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
   <div class="end" id="dBtns"></div>
 </div></div>
 
-<script type="application/json" id="data">{"brands":{},"links":[]}</script>
+<style>
+.userbar{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px 10px;font-size:14px;opacity:.92}
+.userbar button{min-height:34px;padding:0 12px;font-size:13px;background:transparent;color:inherit;border:1px solid color-mix(in srgb,currentColor 40%,transparent)}
+.userbar span{margin-right:auto}
+.note.up{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;color:var(--ink);border-left:5px solid #c08a4a}
+.upb{display:flex;gap:8px}.upb button{min-height:38px;font-size:14px}
+.login{min-height:100vh;background:var(--co);display:grid;place-items:center;padding:24px 16px}
+.lcard{background:var(--bg);border-radius:20px;padding:30px 26px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.lhead{display:flex;align-items:center;gap:12px;font:700 30px/1.05 "Archivo Narrow",Archivo,sans-serif}
+.lhead .logo svg{width:52px;height:52px}
+.lcard label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.lcard input{font-size:16px;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card)}
+.lcard .msg{color:#b5614e;font-weight:600;font-size:14px;margin:0;min-height:1em}
+.lcard .help{font-size:14px;color:var(--mute);margin:0}
+.lcard .lnk{justify-self:center}
+.urow{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px}
+.urow small{display:block;color:var(--mute);font-size:13px}
+.uchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.uops{display:flex;gap:6px;flex-wrap:wrap}.uops button{min-height:36px;font-size:13px;padding:0 10px}
+.badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#e6c87a;color:#12131a}
+.badge.warn{background:#d4a5a5}
+.ulist{display:grid;gap:8px;max-height:60vh;overflow:auto}
+.pwrow{display:flex;gap:8px}.pwrow input{flex:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2f3437;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:30;max-width:min(560px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.toast.bad{background:#a8566b}
+body.busy,body.busy *{cursor:progress!important}
+body.busy .main,body.busy .dlg{opacity:.75}
+</style>
+<section class="login" id="login" hidden><div class="lcard">
+  <div class="lhead"><span class="logo"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Sistema Unificado"><rect width="48" height="48" rx="12" fill="#e6c87a"/><path d="M14 14L24 24M34 14L24 24M14 34L24 24M34 34L24 24" stroke="#2f3e56" stroke-width="3" stroke-linecap="round"/><circle cx="13" cy="13" r="5.5" fill="#b5614e"/><circle cx="35" cy="13" r="5.5" fill="#5e7d6a"/><circle cx="13" cy="35" r="5.5" fill="#4f7c8a"/><circle cx="35" cy="35" r="5.5" fill="#7d6b91"/><circle cx="24" cy="24" r="8" fill="#2f3e56"/><circle cx="24" cy="24" r="3.2" fill="#e6c87a"/></svg></span><span>Sistema Unificado</span></div>
+  <p class="help">Accesos de todas las sedes</p>
+  <form id="lForm" style="display:grid;gap:14px">
+    <label>Correo<input id="lMail" type="email" autocomplete="username" required></label>
+    <label>Clave<input id="lPw" type="password" autocomplete="current-password" required></label>
+    <p class="msg" id="lM"></p>
+    <button class="btn-p" type="submit">Entrar</button>
+    <button class="lnk" type="button" id="lForgot">¿Olvidaste tu clave?</button>
+  </form>
+  <div id="lNo" hidden style="display:grid;gap:12px">
+    <p class="help" id="lNoTxt"></p>
+    <button class="btn-p" id="lClaim" hidden>Configurar como administrador</button>
+    <button id="lOut">Entrar con otra cuenta</button>
+  </div>
+</div></section>
+<div class="ov" id="ovUsers" hidden><div class="dlg">
+  <h2>Usuarios</h2>
+  <p class="help">Cada usuario de sede solo ve los botones de las sedes que le asignes. El administrador ve y edita todo.</p>
+  <div class="ulist" id="uList"></div>
+  <div class="end"><button type="button" data-close>Cerrar</button><button class="btn-p" type="button" id="uNew">+ Nuevo usuario</button></div>
+</div></div>
+<div class="ov" id="ovUser" hidden><form class="dlg" id="fUser">
+  <h2 id="uT">Nuevo usuario</h2>
+  <label>Nombre<input id="uNom" placeholder="Ej. Malanga Laureles" autocomplete="off"></label>
+  <label>Correo<input id="uMail" type="email" placeholder="correo@ejemplo.com" autocomplete="off"></label>
+  <div id="uPwBox" style="display:grid;gap:4px"><label for="uPw">Clave inicial</label><div class="pwrow"><input id="uPw" type="password" minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"><button type="button" id="uShow">Mostrar</button></div>
+    <p class="help">Si el correo ya tiene cuenta (por ejemplo en el Cruce de Inventarios), se usa su clave de siempre y esta se ignora.</p></div>
+  <label>Perfil<select id="uR"><option value="sede">Usuario de sede · solo ve sus sedes</option><option value="admin">Administrador · ve y edita todo</option></select></label>
+  <div id="uSedesBox" style="display:grid;gap:6px"><label>Sedes que puede ver</label><div class="blist" id="uSedes"></div></div>
+  <p class="msg" id="uM"></p>
+  <div class="end"><button type="button" data-close>Cancelar</button><button class="btn-p" type="submit">Guardar</button></div>
+</form></div>
+<div class="ov" id="ovKey" hidden><form class="dlg" id="fKey">
+  <h2 id="kT">Nueva clave</h2>
+  <label>Clave nueva<input id="kPw" type="text" minlength="8" autocomplete="off" placeholder="Mínimo 8 caracteres"></label>
+  <p class="help">Si esta persona también entra al Cruce de Inventarios, allá también cambia su clave.</p>
+  <p class="msg" id="kM"></p>
+  <div class="end"><button type="button" data-close>Cancelar</button><button class="btn-p" type="submit">Cambiar clave</button></div>
+</form></div>
+<div class="ov" id="ovMine" hidden><form class="dlg" id="fMine">
+  <h2>Cambiar mi clave</h2>
+  <label>Clave nueva<input id="mPw" type="password" minlength="8" autocomplete="new-password"></label>
+  <label>Repítela<input id="mPw2" type="password" minlength="8" autocomplete="new-password"></label>
+  <p class="msg" id="mM"></p>
+  <div class="end"><button type="button" data-close>Cancelar</button><button class="btn-p" type="submit">Guardar</button></div>
+</form></div>
+<div class="toast" id="toast" hidden role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
-const MODE='web';
-/* Cambio de dirección: la dirección anterior manda a la nueva y se lleva los datos guardados en este navegador.
-   Viajan en el # de la URL, que nunca se envía a ningún servidor, y la página nueva lo borra al leerlo. */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Cambio de dirección: la dirección anterior manda a la nueva y se lleva los datos guardados en ese navegador */
 const NEW_HOST='sistema-unificado-sedes.vercel.app',OLD_HOST='formato-de-pedidos.vercel.app';
 const b64e=s=>{const u=new TextEncoder().encode(s);let r='';for(let i=0;i<u.length;i+=8192)r+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(r)};
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
-if(MODE==='web'&&location.hostname===OLD_HOST){let d='';try{d=localStorage.getItem('mis-enlaces')||''}catch(e){}
+if(location.hostname===OLD_HOST){let d='';try{d=localStorage.getItem('mis-enlaces')||''}catch(e){}
   location.replace('https://'+NEW_HOST+'/'+(d?'#traer='+encodeURIComponent(b64e(d)):''))}
-let incoming=null;
-if(MODE==='web'&&location.hash.startsWith('#traer=')){try{incoming=JSON.parse(b64d(decodeURIComponent(location.hash.slice(7))))}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}}
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S;try{S=JSON.parse($('#data').textContent)}catch(e){S={}}
-if(MODE==='web'){try{const L=JSON.parse(localStorage.getItem('mis-enlaces')||'null');if(L&&Array.isArray(L.links))S=L}catch(e){}}
-if(!Array.isArray(S.links))S.links=[];
-if(!S.brands||typeof S.brands!=='object')S.brands={};
-if(S.sample){S.links=S.links.filter(l=>!/^s\d$/.test(l.id));S.sample=false}
+if(location.hash.startsWith('#traer=')){try{const inc=JSON.parse(b64d(decodeURIComponent(location.hash.slice(7))));
+  if(inc&&Array.isArray(inc.links)){let cur0=null;try{cur0=JSON.parse(localStorage.getItem('mis-enlaces')||'null')}catch(e){}
+    if(cur0&&Array.isArray(cur0.links)&&cur0.links.length){const have=new Set(cur0.links.map(l=>l.url));cur0.links.push(...inc.links.filter(l=>!have.has(l.url)));cur0.brands={...(inc.brands||{}),...(cur0.brands||{})}}else cur0=inc;
+    localStorage.setItem('mis-enlaces',JSON.stringify(cur0));localStorage.removeItem('su-subido')}}catch(e){}
+  try{history.replaceState(null,'',location.pathname)}catch(e){}}
+
+/* Conexión: los datos viven en Supabase y cada usuario solo recibe lo que sus reglas le permiten ver */
+const SB_URL='https://nmztzhqhnnxyychayeta.supabase.co',SB_KEY='sb_publishable_kWd7XvTy91PsbEfkGUK6-A_eIu-52hU';
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,storageKey:'su-sesion',autoRefreshToken:true}});
+
 const NONE='Sin marca';
 const LOGO='<span class="logo"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Sistema Unificado"><rect width="48" height="48" rx="12" fill="#e6c87a"/><path d="M14 14L24 24M34 14L24 24M14 34L24 24M34 34L24 24" stroke="#2f3e56" stroke-width="3" stroke-linecap="round"/><circle cx="13" cy="13" r="5.5" fill="#b5614e"/><circle cx="35" cy="13" r="5.5" fill="#5e7d6a"/><circle cx="13" cy="35" r="5.5" fill="#4f7c8a"/><circle cx="35" cy="35" r="5.5" fill="#7d6b91"/><circle cx="24" cy="24" r="8" fill="#2f3e56"/><circle cx="24" cy="24" r="3.2" fill="#e6c87a"/></svg></span>';
-/* Cada enlace puede estar en varias marcas/sedes (cats) con un acceso distinto en cada una (access) */
-const normL=l=>{if(!Array.isArray(l.cats))l.cats=(l.cat||'').trim()?[l.cat.trim()]:[];delete l.cat;l.cats=[...new Set(l.cats.map(c=>String(c).trim()).filter(c=>c&&c!==NONE))];if(!l.access||typeof l.access!=='object')l.access={};return l};
-S.links.forEach(normL);
 const PAL=['#3d5a80','#b5614e','#5e7d6a','#7d6b91','#c08a4a','#4f7c8a','#a8566b','#2f3437','#d8c39a','#6c5b7b','#7a7f4e','#8b6f5a','#d4a5a5','#8fb3ae'];
-/* Paleta anterior: los colores guardados con ella pasan a su tono equivalente */
 const OLDP=['#2335ff','#e8452c','#0f9d76','#b44be1','#f08a00','#0a8ec2','#d6336c','#12131a','#ffd23f','#7a4dff','#5c6b00','#8a5a44','#ff8fa3','#00b3a4'];
 const mig=c=>{const i=OLDP.indexOf(String(c||'').toLowerCase());return i<0?c:PAL[i]};
-for(const k in S.brands)if(S.brands[k])S.brands[k].color=mig(S.brands[k].color);
-for(const l of S.links)if(l.color)l.color=mig(l.color);
 const EMC={
 'Negocio':'📦 🛒 💰 💵 💳 🧾 📊 📈 📉 📋 📌 📎 🗂️ 📁 🗃️ 🏷️ 💼 🏪 🏬 🏭 🏢 🏦 🧮 🖨️ 📞 📧 ✉️ 📝 ✏️ 🔖 🗓️ ⏰ ⌛ 🔐 🔑 🤝 💡 ⚙️ 🔧 🔨 🛠️ 🧰 📣 🏆 🥇 🎯 ✅ 📢 💎 🪙',
 'Comida':'🌶️ 🍔 🍕 🌭 🌮 🌯 🥙 🥪 🍟 🍗 🍖 🥩 🥓 🍳 🥚 🧀 🥗 🥦 🥕 🌽 🥔 🍅 🥑 🍋 🍊 🍎 🍌 🍇 🍓 🍉 🍍 🥭 🥥 🍞 🥐 🥖 🥞 🧇 🍝 🍜 🍲 🍛 🍣 🍤 🦐 🐟 🦀 🦞 🍚 🍙 🍰 🎂 🧁 🍩 🍪 🍫 🍦 🍨 🍯 🧂 🫒 🍷 🍺 🍻 🍸 🍹 🥤 🧃 ☕ 🍵 🧉 🥛 🍾 🧊 🍽️ 🧑‍🍳 🔪',
@@ -247,20 +321,44 @@ const inkOn=c=>{const n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;retur
 const dom=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}};
 const okUrl=u=>/^https?:\/\//i.test(u);
 const norm=u=>{u=String(u||'').trim();if(!u)return'';if(!/^[a-z][a-z0-9+.-]*:/i.test(u))u='https://'+u;return u};
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const plural=(n,a,b)=>n+' '+(n===1?a:b);
+const errMsg=e=>{const m=String(e&&(e.message||e.error_description||e)||'');
+  if(/Invalid login credentials/i.test(m))return 'Correo o clave incorrectos.';
+  if(/duplicate key|unique/i.test(m))return 'Ya existe uno con ese nombre.';
+  if(/Failed to fetch|NetworkError/i.test(m))return 'Sin conexión. Revisa el internet e intenta otra vez.';
+  if(/row-level security|permission denied/i.test(m))return 'No tienes permiso para hacer esto.';
+  return m||'Algo salió mal.'};
+
+let me=null,isAdmin=false,S={brands:{},links:[]},FAV=new Set();
+let cur=null,q='',editId=null,brandEdit=null,bDraft=null;
 const catsOf=l=>l.cats.length?l.cats:[NONE];
 const inB=(l,n)=>catsOf(l).includes(n);
-const B=n=>{const b=S.brands[n]||{};return {name:n,emoji:b.emoji||'🔗',color:okCol(b.color)?b.color:hashC(n)}};
-function ensure(n){n=(n||'').trim()||NONE;if(!S.brands[n])S.brands[n]={emoji:n===NONE?'🔗':'📁',color:hashC(n),at:Date.now()};return n}
-function brandList(){const names=new Set(Object.keys(S.brands));for(const l of S.links)catsOf(l).forEach(c=>names.add(c));
+const B=n=>{const b=S.brands[n]||{};return {name:n,id:b.id,emoji:b.emoji||'🔗',color:okCol(b.color)?b.color:hashC(n)}};
+function brandList(){const names=new Set(Object.keys(S.brands));if(isAdmin)for(const l of S.links)catsOf(l).forEach(c=>names.add(c));
   return [...names].map(n=>({...B(n),n:S.links.filter(l=>inB(l,n)).length})).sort((a,b)=>a.name===NONE?1:b.name===NONE?-1:a.name.localeCompare(b.name,'es'))}
-const plural=(n,a,b)=>n+' '+(n===1?a:b);
-let cur=null,q='',art=null,canSave=true,timer=null,editId=null,brandEdit=null,bDraft=null;
+
+/* Avisos y espera */
+let toastT=null;
+function toast(m,bad){const t=$('#toast');t.textContent=m;t.className='toast'+(bad?' bad':'');t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,bad?6000:3000)}
+function busy(on){document.body.classList.toggle('busy',on)}
+async function run(fn,okMsg){busy(true);try{await fn();await load();render();if(okMsg)toast(okMsg);return true}catch(e){toast(errMsg(e),true);return false}finally{busy(false)}}
+const chk=r=>{if(r&&r.error)throw r.error;return r?r.data:null};
+
+/* Cargar datos visibles para este usuario */
+async function load(){
+  const [s,e,es]=await Promise.all([sb.from('su_sedes').select('id,nombre,emoji,color'),sb.from('su_enlaces').select('*'),sb.from('su_enlace_sedes').select('enlace_id,sede_id,acceso')]);
+  const sedes=chk(s),enl=chk(e),rel=chk(es);
+  const byId={};S={brands:{},links:[]};
+  for(const x of sedes){byId[x.id]=x.nombre;S.brands[x.nombre]={id:x.id,emoji:x.emoji,color:x.color}}
+  const m={};
+  for(const x of enl){const l={id:x.id,url:x.url,title:x.titulo||'',notes:x.notas||'',tags:x.etiquetas||[],color:x.color||'',cats:[],access:{},at:Date.parse(x.created_at)||0};l.fav=FAV.has(l.id);m[x.id]=l;S.links.push(l)}
+  for(const r of rel){const l=m[r.enlace_id],n=byId[r.sede_id];if(l&&n){l.cats.push(n);if(r.acceso)l.access[n]=r.acceso}}
+}
 
 function card(l){
   const real=cur&&cur!=='__fav',home=real?B(cur):B(catsOf(l)[0]),d=dom(l.url),href=okUrl(l.url)?esc(l.url):'#',col=okCol(l.color)?l.color:home.color;
   const acc=real?(l.access[cur]||''):'';
-  const others=catsOf(l).filter(c=>c!==cur&&c!==NONE);
+  const others=catsOf(l).filter(c=>c!==cur&&c!==NONE&&S.brands[c]);
   return `<article class="card" style="--c:${col};--t:${inkOn(col)}">
     <div class="ico" aria-hidden="true">${esc((l.title||d||'?').trim().charAt(0).toUpperCase())}</div>
     <a class="t" href="${href}" target="_blank" rel="noopener noreferrer">${esc(l.title||d)}</a>
@@ -272,27 +370,30 @@ function card(l){
     <div class="ops"><span class="sp"></span>
       <button class="star${l.fav?' on':''}" data-fav="${esc(l.id)}" aria-label="Favorito">${l.fav?'★':'☆'}</button>
       <button data-copy="${esc(l.id)}">Copiar</button>
-      <button data-edit="${esc(l.id)}">Editar</button>
-      <button data-del="${esc(l.id)}">Borrar</button></div>
+      ${isAdmin?`<button data-edit="${esc(l.id)}">Editar</button><button data-del="${esc(l.id)}">Borrar</button>`:''}</div>
   </article>`}
 const match=l=>{const t=q.toLowerCase();return !t||[l.title,l.url,l.notes,catsOf(l).join(' '),Object.values(l.access).join(' '),(l.tags||[]).join(' ')].join(' ').toLowerCase().includes(t)};
 const sortL=a=>a.sort((x,y)=>(y.fav-x.fav)||(y.at||0)-(x.at||0));
 
 function render(){
+  if(!me)return;
   const bl=brandList(),n=S.links.length,top=$('#top');
   if(cur&&cur!=='__fav'&&!bl.some(b=>b.name===cur))cur=null;
-  $('#bBack').hidden=!cur;
+  $('#userbar').innerHTML=`<span>👤 ${esc(me.nombre||me.email)}${isAdmin?' · <b>Administrador</b>':''}</span>${isAdmin?'<button id="uUsers">👥 Usuarios</button>':''}<button id="uPass">Cambiar mi clave</button><button id="uOut">Salir</button>`;
+  $('#bBack').hidden=!cur;$('#bBack').textContent=isAdmin?'← Todas las marcas':'← Mis sedes';
+  const local=localPending();
+  $('#up').hidden=!(isAdmin&&local);if(local)$('#upTxt').textContent=`En este navegador tienes ${plural(local.links.length,'enlace guardado','enlaces guardados')} de antes. Súbelos al sistema para que queden en la nube y las sedes puedan verlos.`;
   if(!cur){
     top.style.removeProperty('--band');top.style.removeProperty('--bandInk');
     $('#h1').innerHTML=LOGO+'<span>Sistema Unificado</span>';
-    $('#count').textContent='Accesos de todas las sedes · '+plural(bl.length,'marca','marcas')+' · '+plural(n,'enlace','enlaces');
-    $('#acts').innerHTML='<button class="add" id="aBrand">+ Nueva marca</button><button id="aLink">+ Enlace</button><button id="bImp">Importar</button><button id="bExp">Exportar</button>';
-    $('#q').placeholder='Buscar en todas las marcas…';
+    $('#count').textContent='Accesos de todas las sedes · '+plural(bl.length,isAdmin?'marca':'sede',isAdmin?'marcas':'sedes')+' · '+plural(n,'enlace','enlaces');
+    $('#acts').innerHTML=isAdmin?'<button class="add" id="aBrand">+ Nueva marca</button><button id="aLink">+ Enlace</button><button id="bImp">Importar</button><button id="bExp">Exportar</button>':'';
+    $('#q').placeholder=isAdmin?'Buscar en todas las marcas…':'Buscar en mis enlaces…';
     const favs=S.links.filter(l=>l.fav).length;
-    const tiles=bl.filter(b=>!q||b.name.toLowerCase().includes(q.toLowerCase())).map(b=>`<div class="bw"><button class="brand" data-open="${esc(b.name)}" style="--c:${b.color};--t:${inkOn(b.color)}"><span class="em">${esc(b.emoji)}</span><span><b>${esc(b.name)}</b><br><small>${plural(b.n,'enlace','enlaces')}</small></span></button><div class="bops"><button data-bedit="${esc(b.name)}" aria-label="Editar ${esc(b.name)}" title="Editar">✏️</button><button data-bdel="${esc(b.name)}" aria-label="Borrar ${esc(b.name)}" title="Borrar">🗑️</button></div></div>`).join('');
+    const tiles=bl.filter(b=>!q||b.name.toLowerCase().includes(q.toLowerCase())).map(b=>`<div class="bw"><button class="brand" data-open="${esc(b.name)}" style="--c:${b.color};--t:${inkOn(b.color)}"><span class="em">${esc(b.emoji)}</span><span><b>${esc(b.name)}</b><br><small>${plural(b.n,'enlace','enlaces')}</small></span></button>${isAdmin&&b.name!==NONE?`<div class="bops"><button data-bedit="${esc(b.name)}" aria-label="Editar ${esc(b.name)}" title="Editar">✏️</button><button data-bdel="${esc(b.name)}" aria-label="Borrar ${esc(b.name)}" title="Borrar">🗑️</button></div>`:''}</div>`).join('');
     const favTile=favs&&!q?`<button class="brand" data-open="__fav" style="--c:#d8c39a;--t:#12131a"><span class="em">⭐</span><span><b>Favoritos</b><br><small>${plural(favs,'enlace','enlaces')}</small></span></button>`:'';
-    let html=`<div class="brands">${favTile}${tiles}${q?'':'<button class="brand new" id="nBrand">+ Nueva marca</button>'}</div>`;
-    if(!bl.length&&!q)html=`<div class="empty"><strong>Crea tu primera marca</strong>Cada marca o sede es un botón con su emoji y color. Un mismo enlace puede estar en varias.<br><button class="btn-p" id="nBrand2">+ Nueva marca</button></div>`;
+    let html=`<div class="brands">${favTile}${tiles}${q||!isAdmin?'':'<button class="brand new" id="nBrand">+ Nueva marca</button>'}</div>`;
+    if(!bl.length&&!q)html=isAdmin?`<div class="empty"><strong>Crea tu primera marca</strong>Cada marca o sede es un botón con su emoji y color. Un mismo enlace puede estar en varias.<br><button class="btn-p" id="nBrand2">+ Nueva marca</button></div>`:`<div class="empty"><strong>Aún no tienes sedes asignadas</strong>Pide al administrador que te asigne tu sede.</div>`;
     if(q){const r=sortL(S.links.filter(match));html+=`<h2 class="sec">Enlaces que coinciden (${r.length})</h2>`+(r.length?`<div class="grid">${r.map(card).join('')}</div>`:`<div class="empty"><strong>Nada coincide</strong>Prueba otra palabra.</div>`)}
     $('#view').innerHTML=html;
   }else{
@@ -301,35 +402,20 @@ function render(){
     $('#h1').innerHTML=`<span class="em">${esc(b.emoji)}</span><span>${esc(b.name)}</span>`;
     const all=S.links.filter(l=>fav?l.fav:inB(l,cur));
     $('#count').textContent=plural(all.length,'enlace','enlaces');
-    $('#acts').innerHTML=(fav?'':'<button class="add" id="aLink">+ Nuevo enlace</button>'+(S.links.some(l=>!inB(l,cur))?'<button id="aAttach">📎 Anexar existentes</button>':'')+'<button id="aEditB">Emoji, color y nombre</button><button id="aDelB">🗑️ Borrar marca</button>');
+    $('#acts').innerHTML=(fav||!isAdmin||cur===NONE?'':'<button class="add" id="aLink">+ Nuevo enlace</button>'+(S.links.some(l=>!inB(l,cur))?'<button id="aAttach">📎 Anexar existentes</button>':'')+'<button id="aEditB">Emoji, color y nombre</button><button id="aDelB">🗑️ Borrar marca</button>');
     $('#q').placeholder='Buscar en '+b.name+'…';
     const r=sortL(all.filter(match));
-    $('#view').innerHTML=r.length?`<div class="grid">${r.map(card).join('')}</div>`:`<div class="empty"><strong>${all.length?'Nada coincide':'Esta marca aún no tiene enlaces'}</strong>${all.length?'Prueba otra palabra.':''}${!all.length&&!fav?'<br><button class="btn-p" id="aLink2">+ Agregar enlace</button>':''}</div>`;
+    $('#view').innerHTML=r.length?`<div class="grid">${r.map(card).join('')}</div>`:`<div class="empty"><strong>${all.length?'Nada coincide':'Esta sede aún no tiene enlaces'}</strong>${all.length?'Prueba otra palabra.':''}${!all.length&&!fav&&isAdmin?'<br><button class="btn-p" id="aLink2">+ Agregar enlace</button>':''}</div>`;
   }
-  $('#iC').innerHTML=bl.map(b=>`<option value="${esc(b.name)}">${esc(b.emoji+' '+b.name)}</option>`).join('')+'<option value="__new">+ Nueva marca…</option>';
+  $('#iC').innerHTML=bl.filter(b=>b.name!==NONE).map(b=>`<option value="${esc(b.name)}">${esc(b.emoji+' '+b.name)}</option>`).join('')+'<option value="">Sin marca</option><option value="__new">+ Nueva marca…</option>';
 }
 function go(b){cur=b;q='';$('#q').value='';render();scrollTo(0,0)}
 
-function save(){
-  render();
-  if(MODE==='web'){try{localStorage.setItem('mis-enlaces',JSON.stringify(S))}catch(e){$('#ro').hidden=false}return}
-  try{localStorage.setItem('mis-enlaces',JSON.stringify(S))}catch(e){}
-  if(!art||!canSave)return;
-  clearTimeout(timer);timer=setTimeout(pub,900);
-}
-async function pub(){
-  const doc=snap.cloneNode(true);
-  for(const s of doc.querySelectorAll('script:not([data-own])'))s.remove();
-  doc.querySelector('#data').textContent=JSON.stringify(S).replace(/</g,'\\'+'u003c');
-  try{await art.publish('<!DOCTYPE html>\n'+doc.outerHTML)}
-  catch(e){const m=String(e&&(e.code||e.message||e));if(/not_granted|not_writer/.test(m)){canSave=false;$('#ro').hidden=false}}
-}
-
-const open=id=>{$(id).hidden=false;const f=$(id).querySelector('input:not([type=file]):not([type=checkbox]),textarea');f&&f.focus()};
+const open=id=>{$(id).hidden=false;const f=$(id).querySelector('input:not([type=file]):not([type=checkbox]):not([disabled]),textarea');f&&f.focus()};
 const close=()=>document.querySelectorAll('.ov').forEach(o=>o.hidden=true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
-/* Marca: crear / editar / borrar */
+/* Marca / sede: crear, editar, borrar (solo admin) */
 function drawBrand(){
   const c=bDraft.color;$('#bPrev').style.cssText=`--c:${c};--t:${inkOn(c)}`;
   $('#bPrev span').textContent=$('#bE').value.trim()||'🔗';$('#bPrev b').textContent=$('#bN').value.trim()||'Nombre de la marca';
@@ -338,7 +424,7 @@ function drawBrand(){
   $('#bCustom').value=c;
 }
 function editBrand(name,after){
-  brandEdit=name;const b=name?B(name):{name:'',emoji:EMS[Object.keys(S.brands).length%EMS.length],color:PAL[Object.keys(S.brands).length%PAL.length]};
+  brandEdit=name;const k=Object.keys(S.brands).length,b=name?B(name):{name:'',emoji:EMS[k%EMS.length],color:PAL[k%PAL.length]};
   bDraft={color:b.color,after};
   $('#bT').textContent=name?'Editar marca':'Nueva marca';$('#bN').value=b.name;$('#bE').value=b.emoji;$('#bM').textContent='';
   $('#bDel').hidden=!name;
@@ -351,38 +437,29 @@ $('#bEms').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 $('#bCols').addEventListener('click',e=>{const b=e.target.closest('button');if(b){bDraft.color=b.dataset.c;drawBrand()}});
 $('#bCols').addEventListener('input',e=>{if(e.target.id==='bCustom'){bDraft.color=e.target.value;drawBrand()}});
 $('#bN').addEventListener('input',drawBrand);$('#bE').addEventListener('input',drawBrand);
-$('#fBrand').addEventListener('submit',e=>{
+$('#fBrand').addEventListener('submit',async e=>{
   e.preventDefault();const name=$('#bN').value.trim();
-  if(!name){$('#bM').textContent='Ponle un nombre a la marca.';return}
+  if(!name||name===NONE){$('#bM').textContent='Ponle un nombre a la marca.';return}
   if(name!==brandEdit&&brandList().some(b=>b.name.toLowerCase()===name.toLowerCase())){$('#bM').textContent='Ya tienes una marca con ese nombre.';return}
-  const val={emoji:$('#bE').value.trim()||'🔗',color:bDraft.color,at:(S.brands[brandEdit]||{}).at||Date.now()};
-  if(brandEdit&&brandEdit!==name){
-    delete S.brands[brandEdit];
-    for(const l of S.links){
-      if(brandEdit===NONE&&!l.cats.length&&name!==NONE)l.cats=[name];
-      else if(l.cats.includes(brandEdit))l.cats=[...new Set(l.cats.map(c=>c===brandEdit?name:c))].filter(c=>c!==NONE);
-      if(brandEdit in l.access){if(name!==NONE)l.access[name]=l.access[brandEdit];delete l.access[brandEdit]}
-    }
-  }
-  S.brands[name]=val;
-  const after=bDraft.after;close();
-  if(cur===brandEdit&&brandEdit)cur=name;
-  save();if(after)after(name);
+  const row={nombre:name,emoji:$('#bE').value.trim()||'🔗',color:bDraft.color},id=brandEdit&&S.brands[brandEdit]&&S.brands[brandEdit].id;
+  const after=bDraft.after,wasCur=cur===brandEdit&&brandEdit;close();
+  const ok=await run(async()=>{if(id)chk(await sb.from('su_sedes').update(row).eq('id',id));else chk(await sb.from('su_sedes').insert(row))},'Marca guardada');
+  if(ok){if(wasCur){cur=name;render()}if(after)after(name)}
 });
 $('#bDel').addEventListener('click',()=>delBrand(brandEdit));
 function delBrand(name){
-  const ls=S.links.filter(l=>inB(l,name)),n=ls.length,only=ls.filter(l=>catsOf(l).length===1).length,shared=n-only;close();
+  const ls=S.links.filter(l=>inB(l,name)),n=ls.length,only=ls.filter(l=>catsOf(l).length===1),shared=n-only.length,id=S.brands[name]&&S.brands[name].id;close();
   $('#dT').textContent='¿Borrar la marca '+name+'?';
-  $('#dN').textContent=!n?'La marca no tiene enlaces.':(shared?plural(shared,'enlace también está','enlaces también están')+' en otras marcas y se quedan allí. ':'')+(only?plural(only,'enlace solo está','enlaces solo están')+` aquí: puedes pasar${only===1?'lo':'los'} a «${NONE}» o borrar${only===1?'lo':'los'}. `:'')+'Esto no se puede deshacer.';
-  $('#dBtns').innerHTML='<button type="button" data-close>Cancelar</button>'+(only&&name!==NONE?'<button type="button" id="dMove">Borrar marca y conservar enlaces</button>':'')+`<button type="button" class="btn-d" id="dAll">${only?'Borrar marca y sus enlaces':'Borrar marca'}</button>`;
+  $('#dN').textContent=(!n?'La marca no tiene enlaces. ':(shared?plural(shared,'enlace también está','enlaces también están')+' en otras marcas y se quedan allí. ':'')+(only.length?plural(only.length,'enlace solo está','enlaces solo están')+` aquí: puedes pasar${only.length===1?'lo':'los'} a «${NONE}» o borrar${only.length===1?'lo':'los'}. `:''))+'Los usuarios de esta sede dejarán de verla. Esto no se puede deshacer.';
+  $('#dBtns').innerHTML='<button type="button" data-close>Cancelar</button>'+(only.length?'<button type="button" id="dMove">Borrar marca y conservar enlaces</button>':'')+`<button type="button" class="btn-d" id="dAll">${only.length?'Borrar marca y sus enlaces':'Borrar marca'}</button>`;
   open('#ovDel');
-  const strip=()=>{for(const l of S.links){l.cats=l.cats.filter(c=>c!==name);delete l.access[name]}};
-  const done=()=>{delete S.brands[name];close();if(cur===name)cur=null;save()};
-  $('#dAll').onclick=()=>{S.links=S.links.filter(l=>!(inB(l,name)&&catsOf(l).length===1));strip();done()};
-  if($('#dMove'))$('#dMove').onclick=()=>{strip();ensure(NONE);done()};
+  const done=async delLinks=>{close();if(cur===name)cur=null;
+    await run(async()=>{if(delLinks&&only.length)chk(await sb.from('su_enlaces').delete().in('id',only.map(l=>l.id)));chk(await sb.from('su_sedes').delete().eq('id',id))},'Marca borrada')};
+  $('#dAll').onclick=()=>done(true);
+  if($('#dMove'))$('#dMove').onclick=()=>done(false);
 }
 
-/* Enlaces: un enlace, varias sedes, un acceso por sede */
+/* Enlaces: uno solo para varias sedes, con un acceso por sede (solo admin) */
 let lDraft=null,eSel={};
 function drawLinkCols(){
   $('#eCols').innerHTML=`<button type="button" class="auto${lDraft?'':' on'}" data-c="">Igual que la marca</button>`+PAL.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}"${c===lDraft?' class="on"':''}></button>`).join('')+'<input type="color" id="eCustom" aria-label="Otro color">';
@@ -398,8 +475,8 @@ function drawSel(){
 $('#eBr').addEventListener('change',e=>{const c=e.target.closest('input[type=checkbox]');if(!c)return;const n=c.dataset.b;if(c.checked)eSel[n]=eSel[n]||'';else delete eSel[n];drawSel();if(c.checked){const i=[...$('#eBr').querySelectorAll('.accin')].find(x=>x.dataset.b===n);i&&i.focus()}});
 $('#eBr').addEventListener('input',e=>{if(e.target.classList.contains('accin'))eSel[e.target.dataset.b]=e.target.value});
 $('#eSelAll').addEventListener('click',()=>{const bl=brandList().filter(b=>b.name!==NONE);if(bl.every(b=>b.name in eSel))eSel={};else for(const b of bl)eSel[b.name]=eSel[b.name]||'';drawSel()});
-$('#eNewB').addEventListener('click',()=>{const keep=Object.fromEntries(['eU','eN','eG','eD'].map(k=>[k,$('#'+k).value]));$('#ovEdit').hidden=true;
-  editBrand(null,name=>{open('#ovEdit');for(const k in keep)$('#'+k).value=keep[k];eSel[name]='';drawSel()})});
+$('#eNewB').addEventListener('click',()=>{const keep=Object.fromEntries(['eU','eN','eG','eD'].map(k=>[k,$('#'+k).value])),sel={...eSel},ld=lDraft,eid=editId;$('#ovEdit').hidden=true;
+  editBrand(null,name=>{editId=eid;lDraft=ld;eSel={...sel,[name]:''};for(const k in keep)$('#'+k).value=keep[k];drawSel();drawLinkCols();open('#ovEdit')})});
 function edit(id){
   editId=id;const l=S.links.find(x=>x.id===id)||{cats:[],access:{}};
   lDraft=okCol(l.color)?l.color:null;
@@ -410,21 +487,27 @@ function edit(id){
   $('#eG').value=(l.tags||[]).join(', ');$('#eD').value=l.notes||'';$('#eM').textContent='';delete $('#eM').dataset.warned;
   drawSel();drawLinkCols();open('#ovEdit');
 }
-$('#fEdit').addEventListener('submit',e=>{
+const relRows=(id,sel)=>Object.keys(sel).filter(n=>S.brands[n]).map(n=>({enlace_id:id,sede_id:S.brands[n].id,acceso:(sel[n]||'').trim()||null}));
+$('#fEdit').addEventListener('submit',async e=>{
   e.preventDefault();
   const url=norm($('#eU').value),M=$('#eM');
   if(!okUrl(url)){M.textContent='Escribe una dirección que empiece por http:// o https://';return}
-  const cats=Object.keys(eSel),access={};for(const c of cats)if(eSel[c].trim())access[c]=eSel[c].trim();
+  const sel={...eSel};
   const dup=S.links.find(x=>x.url===url&&x.id!==editId);
   if(dup&&!editId){
     if(!M.dataset.warned){M.textContent=`Este enlace ya existe como «${dup.title||dom(url)}» en ${catsOf(dup).join(', ')}. Pulsa Guardar otra vez y le agrego las sedes que marcaste.`;M.dataset.warned='1';return}
-    dup.cats=[...new Set([...dup.cats,...cats])];Object.assign(dup.access,access);close();save();return;
+    close();await run(async()=>{const rows=relRows(dup.id,sel);if(rows.length)chk(await sb.from('su_enlace_sedes').upsert(rows))},'Sedes agregadas al enlace');return;
   }
   if(dup&&!M.dataset.warned){M.textContent='Ya tienes otro enlace con esta dirección. Pulsa Guardar otra vez para dejarlos separados.';M.dataset.warned='1';return}
-  const v={url,title:$('#eN').value.trim()||dom(url),cats,access,tags:$('#eG').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),notes:$('#eD').value.trim(),color:lDraft||''};
-  if(editId)Object.assign(S.links.find(x=>x.id===editId),v);
-  else S.links.push({id:uid(),fav:false,at:Date.now(),...v});
-  close();save();
+  const row={url,titulo:$('#eN').value.trim()||dom(url),notas:$('#eD').value.trim()||null,etiquetas:$('#eG').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),color:lDraft||null};
+  const eid=editId;close();
+  await run(async()=>{
+    let id=eid;
+    if(id)chk(await sb.from('su_enlaces').update(row).eq('id',id));
+    else id=chk(await sb.from('su_enlaces').insert(row).select('id').single()).id;
+    chk(await sb.from('su_enlace_sedes').delete().eq('enlace_id',id));
+    const rows=relRows(id,sel);if(rows.length)chk(await sb.from('su_enlace_sedes').insert(rows));
+  },'Enlace guardado');
 });
 
 /* Anexar enlaces existentes a la sede abierta */
@@ -434,11 +517,15 @@ function attach(){
   $('#aL').innerHTML=ls.map(l=>`<label class="arow"><input type="checkbox" value="${esc(l.id)}"><span><b>${esc(l.title||dom(l.url))}</b><small>${esc(dom(l.url))} · en ${esc(catsOf(l).join(', '))}</small></span></label>`).join('');
   $('#aAcc').value='';open('#ovAtt');
 }
-$('#aGo').addEventListener('click',()=>{
-  const ids=[...$('#aL').querySelectorAll('input:checked')].map(i=>i.value),acc=$('#aAcc').value.trim();
-  for(const l of S.links)if(ids.includes(l.id)){l.cats=[...new Set([...l.cats,cur])];if(acc)l.access[cur]=acc}
-  close();save();
+$('#aGo').addEventListener('click',async()=>{
+  const ids=[...$('#aL').querySelectorAll('input:checked')].map(i=>i.value),acc=$('#aAcc').value.trim()||null,sid=S.brands[cur].id;close();
+  if(ids.length)await run(async()=>chk(await sb.from('su_enlace_sedes').upsert(ids.map(id=>({enlace_id:id,sede_id:sid,acceso:acc})))),'Enlaces anexados');
 });
+
+/* Favoritos: personales, se guardan en este navegador */
+const favKey=()=>'su-fav-'+(me?me.id:'');
+function loadFav(){try{FAV=new Set(JSON.parse(localStorage.getItem(favKey())||'[]'))}catch(e){FAV=new Set()}}
+function saveFav(){try{localStorage.setItem(favKey(),JSON.stringify([...FAV]))}catch(e){}}
 
 let delId=null;
 $('#view').addEventListener('click',async e=>{
@@ -448,13 +535,13 @@ $('#view').addEventListener('click',async e=>{
   else if(d.bdel)delBrand(d.bdel);
   else if(b.id==='nBrand'||b.id==='nBrand2')editBrand(null,name=>go(name));
   else if(b.id==='aLink2')edit(null);
-  else if(d.fav){const l=S.links.find(x=>x.id===d.fav);l.fav=!l.fav;save()}
+  else if(d.fav){const l=S.links.find(x=>x.id===d.fav);l.fav=!l.fav;l.fav?FAV.add(l.id):FAV.delete(l.id);saveFav();render()}
   else if(d.edit)edit(d.edit);
   else if(d.del){delId=d.del;const l=S.links.find(x=>x.id===delId),many=catsOf(l).length>1&&cur&&cur!=='__fav';
     $('#dT').textContent='¿Borrar este enlace?';$('#dN').textContent=(l.title||'')+' — '+l.url+(many?` · Está en ${plural(catsOf(l).length,'sede','sedes')}.`:'');
     $('#dBtns').innerHTML='<button type="button" data-close>Cancelar</button>'+(many?`<button type="button" id="dOne">Quitar solo de ${esc(cur)}</button>`:'')+`<button type="button" class="btn-d" id="dLink">${many?'Borrar de todas':'Borrar'}</button>`;open('#ovDel');
-    $('#dLink').onclick=()=>{S.links=S.links.filter(x=>x.id!==delId);close();save()};
-    if(many)$('#dOne').onclick=()=>{l.cats=l.cats.filter(c=>c!==cur);delete l.access[cur];close();save()}}
+    $('#dLink').onclick=async()=>{close();await run(async()=>chk(await sb.from('su_enlaces').delete().eq('id',delId)),'Enlace borrado')};
+    if(many)$('#dOne').onclick=async()=>{close();const sid=S.brands[cur].id;await run(async()=>chk(await sb.from('su_enlace_sedes').delete().eq('enlace_id',delId).eq('sede_id',sid)),'Quitado de '+cur)}}
   else if(d.copy){const l=S.links.find(x=>x.id===d.copy);try{await navigator.clipboard.writeText(l.url);b.textContent='¡Copiado!'}catch(_){b.textContent='No se pudo'}setTimeout(()=>b.textContent='Copiar',1400)}
 });
 document.addEventListener('click',e=>{if(e.target.matches('[data-close]')||e.target.classList.contains('ov'))close()});
@@ -464,22 +551,32 @@ $('#acts').addEventListener('click',e=>{const id=e.target.closest('button')?.id;
   else if(id==='aAttach')attach();
   else if(id==='aEditB')editBrand(cur);
   else if(id==='aDelB')delBrand(cur);
-  else if(id==='bImp'){$('#iM').textContent='';$('#iT').value='';$('#iF').value='';if(!brandList().length){ensure(NONE);render()}open('#ovImp')}
+  else if(id==='bImp'){$('#iM').textContent='';$('#iT').value='';$('#iF').value='';open('#ovImp')}
   else if(id==='bExp'){$('#xT').value=asJson();$('#xM').textContent='';open('#ovExp')}});
 $('#bBack').addEventListener('click',()=>go(null));
 $('#q').addEventListener('input',e=>{q=e.target.value;render()});
-$('#iC').addEventListener('change',e=>{if(e.target.value==='__new'){const keep=$('#iT').value;e.target.value=brandList()[0].name;$('#ovImp').hidden=true;
+$('#iC').addEventListener('change',e=>{if(e.target.value==='__new'){const keep=$('#iT').value;e.target.value='';$('#ovImp').hidden=true;
   editBrand(null,name=>{open('#ovImp');$('#iT').value=keep;$('#iC').value=name})}});
 
-function addMany(items,brands){
-  if(brands)for(const k in brands)if(!S.brands[k])S.brands[k]=brands[k];
-  const byUrl=new Map(S.links.map(l=>[l.url,l]));let n=0,m=0,t=Date.now();
-  for(const raw of items){const it=normL({...raw}),url=norm(it.url);if(!okUrl(url))continue;it.cats.forEach(ensure);
-    const ex=byUrl.get(url);
-    if(ex){const before=ex.cats.length;ex.cats=[...new Set([...ex.cats,...it.cats])];Object.assign(ex.access,it.access);if(ex.cats.length>before)m++;continue}
-    const l={id:uid(),url,title:(it.title||'').trim()||dom(url),cats:it.cats,access:it.access,tags:it.tags||[],notes:it.notes||'',fav:!!it.fav,color:it.color||'',at:it.at||t++};
-    S.links.push(l);byUrl.set(url,l);n++}
-  save();return `Agregados ${n} enlaces`+(m?` · ${m} que ya existían quedaron anexados a más sedes`:'');
+/* Importar varios enlaces a la vez (lista, marcadores del navegador o copia de seguridad) */
+async function addMany(items,brands){
+  let n=0,m=0;
+  await run(async()=>{
+    const want=new Map();
+    for(const raw of items){const cats=Array.isArray(raw.cats)?raw.cats:((raw.cat||'').trim()?[raw.cat.trim()]:[]);for(const c of cats)if(c&&c!==NONE&&!S.brands[c]&&!want.has(c)){const bb=(brands||{})[c]||{};want.set(c,{nombre:c,emoji:bb.emoji||'📁',color:okCol(mig(bb.color))?mig(bb.color):hashC(c)})}}
+    if(want.size){chk(await sb.from('su_sedes').insert([...want.values()]));await load()}
+    const byUrl=new Map(S.links.map(l=>[l.url,l])),rels=[],nuevos=[],relNuevos=[];
+    for(const raw of items){const url=norm(raw.url);if(!okUrl(url))continue;
+      const cats=(Array.isArray(raw.cats)?raw.cats:((raw.cat||'').trim()?[raw.cat.trim()]:[])).filter(c=>S.brands[c]),acc=raw.access||{};
+      const ex=byUrl.get(url);
+      if(ex){const add=cats.filter(c=>!ex.cats.includes(c));if(add.length)m++;for(const c of add)rels.push({enlace_id:ex.id,sede_id:S.brands[c].id,acceso:acc[c]||null});continue}
+      const row={url,titulo:(raw.title||raw.titulo||'').trim()||dom(url),notas:raw.notes||raw.notas||null,etiquetas:raw.tags||raw.etiquetas||[],color:okCol(mig(raw.color))?mig(raw.color):null};
+      byUrl.set(url,{id:null,url,cats:[...cats]});nuevos.push(row);relNuevos.push(cats.map(c=>({sede_id:S.brands[c].id,acceso:acc[c]||null})));n++}
+    for(let i=0;i<nuevos.length;i+=200){const part=nuevos.slice(i,i+200),ids=chk(await sb.from('su_enlaces').insert(part).select('id'));
+      ids.forEach((r,j)=>{for(const x of relNuevos[i+j])rels.push({enlace_id:r.id,...x})})}
+    for(let i=0;i<rels.length;i+=500)chk(await sb.from('su_enlace_sedes').upsert(rels.slice(i,i+500)));
+  });
+  return `Agregados ${n} enlaces`+(m?` · ${m} que ya existían quedaron anexados a más sedes`:'');
 }
 function parseBookmarks(html){
   const doc=new DOMParser().parseFromString(html,'text/html'),out=[],skip=/^(barra de marcadores|bookmarks bar|bookmarks toolbar|barra de herramientas de marcadores|otros marcadores|other bookmarks|favoritos|favorites bar|barra de favoritos|marcadores|bookmarks)$/i;
@@ -495,27 +592,120 @@ $('#iF').addEventListener('change',async e=>{
     if(/^\s*[\[{]/.test(txt)){const j=JSON.parse(txt);items=Array.isArray(j)?j:(j.links||[]);brands=j.brands}
     else if(/<a\s/i.test(txt))items=parseBookmarks(txt);
     else items=txt.split(/\r?\n/).map(l=>({url:l,cat:$('#iC').value}));
-    $('#iM').textContent=items.length?addMany(items,brands):'No encontré enlaces en ese archivo.';
+    $('#iM').textContent=items.length?await addMany(items,brands):'No encontré enlaces en ese archivo.';
   }catch(_){$('#iM').textContent='No pude leer ese archivo.'}
 });
-$('#iGo').addEventListener('click',()=>{
+$('#iGo').addEventListener('click',async()=>{
   const cat=$('#iC').value;
   const items=$('#iT').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('|');return p.length>1?{title:p[0],url:p.slice(1).join('|'),cat}:{url:l,cat}});
-  $('#iM').textContent=items.length?addMany(items):'Pega al menos una dirección.';
+  $('#iM').textContent=items.length?await addMany(items):'Pega al menos una dirección.';
   if(items.length)$('#iT').value='';
 });
 const asList=()=>brandList().map(b=>b.emoji+' '+b.name+'\n'+S.links.filter(l=>inB(l,b.name)).map(l=>'- '+(l.title||'')+' | '+l.url+(l.access[b.name]?' | acceso: '+l.access[b.name]:'')).join('\n')).join('\n\n');
-const asJson=()=>JSON.stringify({brands:S.brands,links:S.links.map(({id,...r})=>r)},null,1);
+const asJson=()=>JSON.stringify({brands:Object.fromEntries(Object.entries(S.brands).map(([k,v])=>[k,{emoji:v.emoji,color:v.color}])),links:S.links.map(l=>({url:l.url,title:l.title,cats:l.cats,access:l.access,tags:l.tags,notes:l.notes,color:l.color}))},null,1);
 $('#xL').addEventListener('click',()=>$('#xT').value=asList());
 $('#xJ').addEventListener('click',()=>$('#xT').value=asJson());
 $('#xC').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#xT').value);$('#xM').textContent='Copiado. Pégalo en un archivo o nota para guardarlo.'}catch(_){$('#xT').select();$('#xM').textContent='Selecciona el texto y cópialo con Ctrl+C.'}});
 
-for(const l of S.links)catsOf(l).forEach(ensure);
-render();
-if(incoming&&Array.isArray(incoming.links)){const before=S.links.length;addMany(incoming.links,incoming.brands);
-  for(const k in S.brands)if(S.brands[k])S.brands[k].color=mig(S.brands[k].color);for(const l of S.links)if(l.color)l.color=mig(l.color);save();
-  const n=S.links.length-before;$('#ro').textContent='✅ Listo: tus marcas y '+plural(n,'enlace','enlaces')+' se pasaron a esta nueva dirección. Guárdala en tus favoritos.';$('#ro').hidden=false}
-if(MODE==='claude'){let tries=0;const hook=()=>{if(window.claude&&window.claude.use){window.claude.use('artifact').then(a=>{art=a}).catch(()=>{})}else if(tries++<40)setTimeout(hook,250)};hook()}
+/* Enlaces que quedaron guardados en este navegador antes de tener cuentas */
+function localPending(){try{if(localStorage.getItem('su-subido'))return null;const L=JSON.parse(localStorage.getItem('mis-enlaces')||'null');return L&&Array.isArray(L.links)&&L.links.length?L:null}catch(e){return null}}
+$('#upGo').addEventListener('click',async()=>{const L=localPending();if(!L)return;const r=await addMany(L.links,L.brands);try{localStorage.setItem('su-subido','1')}catch(e){}render();toast(r)});
+$('#upNo').addEventListener('click',()=>{try{localStorage.setItem('su-subido','1')}catch(e){}render()});
+
+/* Usuarios (solo admin) */
+let USERS=[],USED=[],uEdit=null,uSel=new Set();
+async function loadUsers(){const [p,us]=await Promise.all([sb.from('su_perfiles').select('id,email,nombre,rol').order('email'),sb.from('su_usuario_sedes').select('usuario_id,sede_id')]);USERS=chk(p);USED=chk(us)}
+function sedesDe(uid){const ids=new Set(USED.filter(x=>x.usuario_id===uid).map(x=>x.sede_id));return Object.entries(S.brands).filter(([,v])=>ids.has(v.id)).map(([k])=>k)}
+function drawUsers(){
+  $('#uList').innerHTML=USERS.map(u=>{const ss=sedesDe(u.id);return `<div class="urow"><div><b>${esc(u.nombre||u.email)}</b>${u.nombre?`<small>${esc(u.email)}</small>`:''}
+    <div class="uchips">${u.rol==='admin'?'<span class="badge">Administrador · ve todo</span>':ss.length?ss.map(n=>{const b=B(n);return `<span class="bchip" style="--c:${b.color}">${esc(b.emoji+' '+n)}</span>`}).join(''):'<span class="badge warn">Sin sedes asignadas</span>'}</div></div>
+    <div class="uops"><button data-uedit="${esc(u.id)}">Editar</button><button data-ukey="${esc(u.id)}">Clave</button>${u.id!==me.id?`<button data-udel="${esc(u.id)}">Quitar acceso</button>`:''}</div></div>`}).join('')||'<p class="help">Aún no hay usuarios.</p>';
+}
+async function openUsers(){busy(true);try{await loadUsers();drawUsers();open('#ovUsers')}catch(e){toast(errMsg(e),true)}finally{busy(false)}}
+function drawUSedes(){
+  const bl=brandList().filter(b=>b.name!==NONE),admin=$('#uR').value==='admin';
+  $('#uSedesBox').hidden=admin;
+  $('#uSedes').innerHTML=bl.length?bl.map(b=>`<label class="bchk brow${uSel.has(b.id)?' on':''}" style="--c:${b.color}"><input type="checkbox" value="${esc(b.id)}"${uSel.has(b.id)?' checked':''}><span>${esc(b.emoji)}</span> ${esc(b.name)}</label>`).join(''):'<p class="help">Primero crea las sedes.</p>';
+}
+function userForm(id){
+  uEdit=id;const u=USERS.find(x=>x.id===id)||{rol:'sede'};
+  uSel=new Set(id?USED.filter(x=>x.usuario_id===id).map(x=>x.sede_id):[]);
+  $('#uT').textContent=id?'Editar usuario':'Nuevo usuario';
+  $('#uNom').value=u.nombre||'';$('#uMail').value=u.email||'';$('#uMail').disabled=!!id;$('#uPw').value='';$('#uPwBox').hidden=!!id;$('#uR').value=u.rol;$('#uM').textContent='';
+  drawUSedes();$('#ovUsers').hidden=true;open('#ovUser');
+}
+$('#uR').addEventListener('change',drawUSedes);
+$('#uSedes').addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox')return;c.checked?uSel.add(c.value):uSel.delete(c.value);drawUSedes()});
+$('#uShow').addEventListener('click',()=>{const i=$('#uPw');i.type=i.type==='password'?'text':'password';$('#uShow').textContent=i.type==='password'?'Mostrar':'Ocultar'});
+async function fnCall(body){const {data,error}=await sb.functions.invoke('su-usuarios',{body});
+  if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(_){}throw new Error(m)}
+  if(data&&data.error)throw new Error(data.error);return data}
+$('#fUser').addEventListener('submit',async e=>{
+  e.preventDefault();const M=$('#uM'),rol=$('#uR').value,nombre=$('#uNom').value.trim()||null,sedes=[...uSel];
+  if(uEdit===me.id&&rol!=='admin'){M.textContent='No puedes quitarte tu propio rol de administrador.';return}
+  busy(true);
+  try{
+    if(!uEdit){
+      const email=$('#uMail').value.trim(),pw=$('#uPw').value;
+      if(!email){M.textContent='Escribe el correo.';return}
+      const r=await fnCall({action:'crear',email,password:pw,nombre,rol,sedes:rol==='admin'?[]:sedes});
+      toast(r.yaExistia?'Ese correo ya tenía cuenta (por ejemplo del Cruce de Inventarios). Le di acceso: entra con su clave de siempre.':'Usuario creado. Ya puede entrar con su correo y la clave que le diste.');
+    }else{
+      chk(await sb.from('su_perfiles').update({nombre,rol}).eq('id',uEdit));
+      chk(await sb.from('su_usuario_sedes').delete().eq('usuario_id',uEdit));
+      if(rol!=='admin'&&sedes.length)chk(await sb.from('su_usuario_sedes').insert(sedes.map(s=>({usuario_id:uEdit,sede_id:s}))));
+      toast('Usuario guardado');
+    }
+    close();await loadUsers();drawUsers();open('#ovUsers');
+  }catch(err){M.textContent=errMsg(err)}finally{busy(false)}
+});
+$('#uList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.uedit)userForm(d.uedit);
+  else if(d.ukey){const u=USERS.find(x=>x.id===d.ukey);uEdit=u.id;$('#kT').textContent='Nueva clave para '+(u.nombre||u.email);$('#kPw').value='';$('#kM').textContent='';$('#ovUsers').hidden=true;open('#ovKey')}
+  else if(d.udel){const u=USERS.find(x=>x.id===d.udel);$('#dT').textContent='¿Quitar el acceso de '+(u.nombre||u.email)+'?';$('#dN').textContent='Ya no podrá entrar al Sistema Unificado. Su cuenta en otras apps (por ejemplo el Cruce de Inventarios) no se toca.';
+    $('#dBtns').innerHTML='<button type="button" data-close>Cancelar</button><button type="button" class="btn-d" id="dUser">Quitar acceso</button>';$('#ovUsers').hidden=true;open('#ovDel');
+    $('#dUser').onclick=async()=>{close();busy(true);try{chk(await sb.from('su_perfiles').delete().eq('id',u.id));toast('Acceso quitado');await loadUsers();drawUsers();open('#ovUsers')}catch(err){toast(errMsg(err),true)}finally{busy(false)}}}
+});
+$('#uNew').addEventListener('click',()=>userForm(null));
+$('#fKey').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#kPw').value;if(pw.length<8){$('#kM').textContent='La clave debe tener al menos 8 caracteres.';return}
+  busy(true);try{await fnCall({action:'clave',id:uEdit,password:pw});close();toast('Clave cambiada. Dísela a la persona por un medio seguro.');await loadUsers();drawUsers();open('#ovUsers')}catch(err){$('#kM').textContent=errMsg(err)}finally{busy(false)}});
+
+/* Mi clave */
+$('#fMine').addEventListener('submit',async e=>{e.preventDefault();const a=$('#mPw').value,b=$('#mPw2').value,M=$('#mM');
+  if(a.length<8){M.textContent='La clave debe tener al menos 8 caracteres.';return}if(a!==b){M.textContent='Las dos claves no coinciden.';return}
+  busy(true);try{chk(await sb.auth.updateUser({password:a}));close();toast('Tu clave quedó cambiada.')}catch(err){M.textContent=errMsg(err)}finally{busy(false)}});
+$('#userbar').addEventListener('click',async e=>{const id=e.target.closest('button')?.id;
+  if(id==='uUsers')openUsers();
+  else if(id==='uPass'){$('#mPw').value='';$('#mPw2').value='';$('#mM').textContent='';open('#ovMine')}
+  else if(id==='uOut'){await sb.auth.signOut();location.reload()}});
+
+/* Entrada */
+function showLogin(msg){me=null;$('#app').hidden=true;$('#login').hidden=false;$('#lForm').hidden=false;$('#lNo').hidden=true;$('#lM').textContent=msg||'';setTimeout(()=>$('#lMail').focus(),50)}
+async function start(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)return showLogin();
+  busy(true);
+  try{
+    const prof=chk(await sb.from('su_perfiles').select('id,email,nombre,rol').eq('id',session.user.id).maybeSingle());
+    if(!prof){
+      const hay=chk(await sb.rpc('su_hay_admin'));
+      $('#login').hidden=false;$('#app').hidden=true;$('#lForm').hidden=true;$('#lNo').hidden=false;
+      $('#lNoTxt').textContent=hay?`La cuenta ${session.user.email} todavía no tiene acceso al Sistema Unificado. Pídele al administrador que te lo dé.`:`Todavía no hay administrador. Si eres quien maneja el sistema, configura la cuenta ${session.user.email} como administrador.`;
+      $('#lClaim').hidden=hay;return;
+    }
+    me=prof;isAdmin=prof.rol==='admin';loadFav();await load();
+    $('#login').hidden=true;$('#app').hidden=false;
+    const bl=brandList();cur=!isAdmin&&bl.length===1?bl[0].name:null;render();
+  }catch(e){showLogin(errMsg(e))}finally{busy(false)}
+}
+$('#lForm').addEventListener('submit',async e=>{e.preventDefault();$('#lM').textContent='';busy(true);
+  const {error}=await sb.auth.signInWithPassword({email:$('#lMail').value.trim(),password:$('#lPw').value});busy(false);
+  if(error){$('#lM').textContent=errMsg(error);return}$('#lPw').value='';start()});
+$('#lClaim').addEventListener('click',async()=>{busy(true);try{chk(await sb.rpc('su_reclamar_admin',{p_nombre:null}));await start();toast('Listo: eres el administrador del Sistema Unificado.')}catch(e){$('#lNoTxt').textContent=errMsg(e)}finally{busy(false)}});
+$('#lOut').addEventListener('click',async()=>{await sb.auth.signOut();showLogin()});
+$('#lForgot').addEventListener('click',()=>{$('#lM').textContent='Pídele al administrador que te asigne una clave nueva.'});
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&me)showLogin('Tu sesión terminó. Vuelve a entrar.')});
+start();
 }
 </script>
 </body>
