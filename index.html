@@ -104,6 +104,10 @@ h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
 .sw input[type=color]{width:44px;height:40px;padding:2px;border-radius:10px}
 .emrow{display:flex;gap:8px;align-items:center}
 .emrow input{width:90px;font-size:24px!important;text-align:center}
+.emtabs{display:flex;flex-wrap:wrap;gap:6px}
+.emtabs button{flex:none;min-height:36px;padding:0 12px;font-size:14px;white-space:nowrap}
+.emtabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#bEms{max-height:232px;overflow-y:auto;padding:3px;align-content:flex-start}
 @media(max-width:600px){.dlg .f2{grid-template-columns:1fr}.brands{grid-template-columns:repeat(2,minmax(0,1fr))}.brand{min-height:130px}.brand b{font-size:18px}}
 </style>
 <div class="ov" id="ovBrand" hidden><form class="dlg" id="fBrand">
@@ -113,6 +117,7 @@ h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
   <div><label for="bE">Emoji</label>
     <div class="emrow"><input id="bE" maxlength="16" aria-label="Emoji"><span class="help">Escribe o pega cualquier emoji, o elige uno:</span></div>
   </div>
+  <div class="emtabs" id="bTabs"></div>
   <div class="chips" id="bEms"></div>
   <div><label>Color</label></div>
   <div class="chips sw" id="bCols"></div>
@@ -171,7 +176,18 @@ if(!S.brands||typeof S.brands!=='object')S.brands={};
 if(S.sample){S.links=S.links.filter(l=>!/^s\d$/.test(l.id));S.sample=false}
 const NONE='Sin marca';
 const PAL=['#2335ff','#e8452c','#0f9d76','#b44be1','#f08a00','#0a8ec2','#d6336c','#12131a','#ffd23f','#7a4dff','#5c6b00','#8a5a44','#ff8fa3','#00b3a4'];
-const EMS=['📦','🛒','💰','📊','🧾','📋','🏪','🍔','🍕','☕','🥩','🌶️','🍷','🧑‍🍳','🚚','🏦','💳','📈','💻','📱','🔧','📁','🎯','⭐','🔗','❤️','🏠','✈️'];
+const EMC={
+'Negocio':'📦 🛒 💰 💵 💳 🧾 📊 📈 📉 📋 📌 📎 🗂️ 📁 🗃️ 🏷️ 💼 🏪 🏬 🏭 🏢 🏦 🧮 🖨️ 📞 📧 ✉️ 📝 ✏️ 🔖 🗓️ ⏰ ⌛ 🔐 🔑 🤝 💡 ⚙️ 🔧 🔨 🛠️ 🧰 📣 🏆 🥇 🎯 ✅ 📢 💎 🪙',
+'Comida':'🌶️ 🍔 🍕 🌭 🌮 🌯 🥙 🥪 🍟 🍗 🍖 🥩 🥓 🍳 🥚 🧀 🥗 🥦 🥕 🌽 🥔 🍅 🥑 🍋 🍊 🍎 🍌 🍇 🍓 🍉 🍍 🥭 🥥 🍞 🥐 🥖 🥞 🧇 🍝 🍜 🍲 🍛 🍣 🍤 🦐 🐟 🦀 🦞 🍚 🍙 🍰 🎂 🧁 🍩 🍪 🍫 🍦 🍨 🍯 🧂 🫒 🍷 🍺 🍻 🍸 🍹 🥤 🧃 ☕ 🍵 🧉 🥛 🍾 🧊 🍽️ 🧑‍🍳 🔪',
+'Lugares':'🏠 🏡 🏘️ 🏪 🏨 🏥 🏫 🏛️ ⛪ 🏟️ 🗺️ 📍 🧭 🌎 🏙️ 🌆 🏖️ ⛰️ 🏕️ 🚚 🚛 🚐 🚗 🚕 🛵 🏍️ 🚲 🛻 🚌 🚆 ✈️ 🚀 🚢 ⛽ 🅿️ 🚦 🧳 🎡',
+'Tecnología':'💻 🖥️ ⌨️ 🖱️ 📱 📲 ☎️ 📷 🎥 📺 📡 🔌 🔋 💾 💿 🌐 🔗 📶 🤖 🎮 🕹️ 🔍 🔎 💬 📨 📥 📤 ☁️ 🧩 🛰️ 🎧 🎵 📚 📖 🎓',
+'Caras':'😀 😃 😄 😁 😎 🤩 🥳 😍 🤓 🧐 🤔 😴 🤯 🥶 😈 👻 🔥 👍 👏 🙌 💪 🙏 👀 👋 ✌️ 🤞 👨‍🍳 👩‍🍳 👷 🧑‍💻 👨‍💼 👩‍💼 👪 💃 🕺 👑',
+'Naturaleza':'🌱 🌿 🍀 🌵 🌴 🌳 🌻 🌹 🌸 🌼 🍁 🍂 🌞 🌙 ⭐ 🌟 ✨ ⚡ 🌈 ☀️ 🌧️ ❄️ 🌊 🐶 🐱 🐔 🐄 🐷 🐝 🦋 🐢 🦁 🐻 🐼 🦊 🐙',
+'Símbolos':'❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💯 ✔️ ❌ ⭕ ❗ ❓ ⚠️ 🚫 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 ⬛ ⬜ 🔶 🔷 🔺 💠 🆕 🆗 🔝 🎉 🎁 🎈 🏁 🚩 ♻️ 🔔',
+'Banderas':'🇨🇴 🇵🇪 🇲🇽 🇺🇸 🇪🇸 🇦🇷 🇨🇱 🇪🇨 🇻🇪 🇧🇷 🇵🇦 🇨🇷 🇺🇾 🇧🇴 🇵🇾 🇩🇴 🇨🇺 🇮🇹 🇫🇷 🇩🇪 🇬🇧 🇵🇹 🇯🇵 🇨🇳 🇰🇷 🇨🇦'};
+const EMK=Object.keys(EMC),EMA=Object.fromEntries(EMK.map(k=>[k,EMC[k].split(' ')])),EMS=EMA[EMK[0]];
+let emCat=EMK[0];
+function drawEms(){$('#bTabs').innerHTML=EMK.map(k=>`<button type="button" data-k="${k}"${k===emCat?' class="on"':''}>${EMA[k][0]} ${k}</button>`).join('');$('#bEms').innerHTML=EMA[emCat].map(e=>`<button type="button" aria-label="Emoji ${e}">${e}</button>`).join('');$('#bEms').scrollTop=0;drawBrand()}
 const hashC=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
 const okCol=c=>/^#[0-9a-f]{6}$/i.test(c||'');
 const inkOn=c=>{const n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>155?'#12131a':'#ffffff'};
@@ -268,10 +284,11 @@ function editBrand(name,after){
   bDraft={color:b.color,after};
   $('#bT').textContent=name?'Editar marca':'Nueva marca';$('#bN').value=b.name;$('#bE').value=b.emoji;$('#bM').textContent='';
   $('#bDel').hidden=!name;
-  $('#bEms').innerHTML=EMS.map(e=>`<button type="button" aria-label="Emoji ${e}">${e}</button>`).join('');
+  emCat=EMK.find(k=>EMA[k].includes(b.emoji))||EMK[0];
   $('#bCols').innerHTML=PAL.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')+'<input type="color" id="bCustom" aria-label="Otro color">';
-  drawBrand();open('#ovBrand');
+  drawEms();open('#ovBrand');
 }
+$('#bTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){emCat=b.dataset.k;drawEms()}});
 $('#bEms').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#bE').value=b.textContent;drawBrand()}});
 $('#bCols').addEventListener('click',e=>{const b=e.target.closest('button');if(b){bDraft.color=b.dataset.c;drawBrand()}});
 $('#bCols').addEventListener('input',e=>{if(e.target.id==='bCustom'){bDraft.color=e.target.value;drawBrand()}});
