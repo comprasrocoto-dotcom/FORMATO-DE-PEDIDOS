@@ -202,6 +202,15 @@ h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
 <script>
 {
 const MODE='web';
+/* Cambio de dirección: la dirección anterior manda a la nueva y se lleva los datos guardados en este navegador.
+   Viajan en el # de la URL, que nunca se envía a ningún servidor, y la página nueva lo borra al leerlo. */
+const NEW_HOST='sistema-unificado-sedes.vercel.app',OLD_HOST='formato-de-pedidos.vercel.app';
+const b64e=s=>{const u=new TextEncoder().encode(s);let r='';for(let i=0;i<u.length;i+=8192)r+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(r)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+if(MODE==='web'&&location.hostname===OLD_HOST){let d='';try{d=localStorage.getItem('mis-enlaces')||''}catch(e){}
+  location.replace('https://'+NEW_HOST+'/'+(d?'#traer='+encodeURIComponent(b64e(d)):''))}
+let incoming=null;
+if(MODE==='web'&&location.hash.startsWith('#traer=')){try{incoming=JSON.parse(b64d(decodeURIComponent(location.hash.slice(7))))}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S;try{S=JSON.parse($('#data').textContent)}catch(e){S={}}
@@ -503,6 +512,9 @@ $('#xC').addEventListener('click',async()=>{try{await navigator.clipboard.writeT
 
 for(const l of S.links)catsOf(l).forEach(ensure);
 render();
+if(incoming&&Array.isArray(incoming.links)){const before=S.links.length;addMany(incoming.links,incoming.brands);
+  for(const k in S.brands)if(S.brands[k])S.brands[k].color=mig(S.brands[k].color);for(const l of S.links)if(l.color)l.color=mig(l.color);save();
+  const n=S.links.length-before;$('#ro').textContent='✅ Listo: tus marcas y '+plural(n,'enlace','enlaces')+' se pasaron a esta nueva dirección. Guárdala en tus favoritos.';$('#ro').hidden=false}
 if(MODE==='claude'){let tries=0;const hook=()=>{if(window.claude&&window.claude.use){window.claude.use('artifact').then(a=>{art=a}).catch(()=>{})}else if(tries++<40)setTimeout(hook,250)};hook()}
 }
 </script>
