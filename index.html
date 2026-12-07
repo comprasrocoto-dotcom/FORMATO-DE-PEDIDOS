@@ -5,14 +5,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mis enlaces</title>
-<meta name="claude:search" content="Un gestor personal de enlaces y marcadores web. Guardas direcciones con título, categoría, etiquetas y notas, las buscas y filtras por categoría, marcas favoritos e importas marcadores exportados del navegador o una lista pegada. Se ve como un archivador con pestañas de colores a la izquierda y tarjetas de enlaces a la derecha, también conocido como bookmark manager o directorio de links.">
+<meta name="claude:search" content="Un tablero personal de enlaces web agrupados por marca. Cada marca es un botón grande con su propio emoji y color; al tocarlo se abren sus enlaces, que puedes agregar, editar, marcar como favoritos, buscar e importar desde los marcadores del navegador. Parecido a una página de inicio con accesos directos o un bookmark manager.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: herramienta personal, ordenada y rápida. IDEA: un archivador con pestañas separadoras.
-   PICTURE: la propia lista de enlaces con pestañas de colores. COLOUR+TYPE: cobalto sólido, blanco, tinta, acento amarillo; Archivo / Archivo Narrow.
-   LAYOUT: banda cobalto con búsqueda; debajo pestañas a la izquierda y tarjetas a la derecha; en móvil pestañas en fila. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0f1a);--ink:light-dark(#12131a,#eef0ff);--mute:light-dark(#5b5f72,#a3a8c4);--line:light-dark(#e3e5ee,#262a40);--card:light-dark(#f6f7fb,#161a2b);--co:light-dark(#2335ff,#3446ff);--ac:#ffd23f}
+/* VOICE: herramienta personal, ordenada y rápida. IDEA: un tablero de botones grandes, uno por marca, como teclas de colores.
+   PICTURE: la cuadrícula de marcas con emoji y color propio. COLOUR+TYPE: cobalto en la portada, el color de cada marca al entrar; Archivo / Archivo Narrow.
+   LAYOUT: banda superior con búsqueda; debajo la cuadrícula de marcas; dentro de una marca, sus enlaces en tarjetas. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0f1a);--ink:light-dark(#12131a,#eef0ff);--mute:light-dark(#5b5f72,#a3a8c4);--line:light-dark(#e3e5ee,#262a40);--card:light-dark(#f6f7fb,#161a2b);--co:#2335ff;--ac:#ffd23f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -20,78 +20,72 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 16px;font-weight:600}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .btn-p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn-d{background:#d62d20;color:#fff;border-color:#d62d20}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.top{background:var(--co);color:#fff;padding:clamp(24px,4vw,48px) max(5vw,16px) 28px}
+.top{background:var(--band,var(--co));color:var(--bandInk,#fff);padding:clamp(24px,4vw,44px) max(5vw,16px) 26px}
 .top-in{max-width:1240px;margin:auto;display:grid;gap:18px}
 .row1{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
-h1{font:700 clamp(34px,6vw,52px)/1.05 "Archivo Narrow",Archivo,sans-serif;margin:0}
+.back{background:transparent!important;border:0!important;color:inherit!important;padding:0;min-height:32px;font-weight:600;opacity:.85}
+h1{font:700 clamp(34px,6vw,52px)/1.05 "Archivo Narrow",Archivo,sans-serif;margin:0;display:flex;gap:14px;align-items:center;overflow-wrap:anywhere}
+h1 .em{font-size:.9em;line-height:1}
 .count{opacity:.85;font-size:16px;margin-top:6px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
-.top button{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
-.top .add{background:var(--ac);color:#12131a;border-color:var(--ac)}
+.top .acts button{background:transparent;color:inherit;border-color:currentColor;border-color:color-mix(in srgb,currentColor 45%,transparent)}
+.top .acts .add{background:var(--ac);color:#12131a;border-color:var(--ac)}
 .sbox{display:flex;gap:10px;flex-wrap:wrap}
 #q{flex:1 1 260px;min-height:52px;border-radius:12px;border:0;padding:0 18px;font-size:17px;background:#fff;color:#12131a}
-#sort{min-height:52px;border-radius:12px;border:0;padding:0 12px;background:rgba(255,255,255,.16);color:#fff}
-#sort option{color:#12131a}
 </style>
-<header class="top"><div class="top-in">
+<header class="top" id="top"><div class="top-in">
   <div class="row1">
-    <div><h1>Mis enlaces</h1><div class="count" id="count"></div></div>
-    <div class="acts">
-      <button class="add" id="bAdd">+ Nuevo enlace</button>
-      <button id="bImp">Importar</button>
-      <button id="bExp">Exportar</button>
+    <div>
+      <button class="back" id="bBack" hidden>← Todas las marcas</button>
+      <h1 id="h1"><span>Mis enlaces</span></h1>
+      <div class="count" id="count"></div>
     </div>
+    <div class="acts" id="acts"></div>
   </div>
-  <div class="sbox">
-    <input id="q" type="search" placeholder="Buscar por título, dirección, etiqueta o nota…" aria-label="Buscar">
-    <select id="sort" aria-label="Ordenar"><option value="new">Más recientes</option><option value="az">A → Z</option><option value="cat">Por categoría</option></select>
-  </div>
+  <div class="sbox"><input id="q" type="search" placeholder="Buscar enlaces…" aria-label="Buscar"></div>
 </div></header>
 
 <style>
-.main{max-width:1240px;margin:auto;padding:28px max(5vw,16px) 64px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px}
-.tabs{display:flex;flex-direction:column;gap:6px;position:sticky;top:16px;align-self:start}
-.tab{display:flex;align-items:center;gap:10px;justify-content:space-between;text-align:left;border:0;border-left:6px solid var(--c,var(--line));background:var(--card);border-radius:0 10px 10px 0;padding:0 12px;font-weight:500}
-.tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tab b{font-weight:600;color:var(--mute);font-size:14px}
-.tab.on{background:var(--ink);color:var(--bg)}.tab.on b{color:var(--bg)}
-.note{font-size:14px;color:var(--mute);background:var(--card);border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
-.note button{min-height:36px;font-size:14px}
+.main{max-width:1240px;margin:auto;padding:28px max(5vw,16px) 64px}
+.note{font-size:14px;color:var(--mute);background:var(--card);border-radius:10px;padding:10px 14px;margin-bottom:16px}
+.brands{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.brand{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;min-height:150px;padding:18px;border:0;border-radius:18px;background:var(--c);color:var(--t);text-align:left;box-shadow:0 2px 0 rgba(0,0,0,.12),0 10px 24px -14px var(--c);transition:transform .15s,box-shadow .15s}
+.brand:hover{transform:translateY(-3px);box-shadow:0 2px 0 rgba(0,0,0,.12),0 16px 28px -14px var(--c)}
+.brand .em{font-size:44px;line-height:1}
+.brand b{font:700 21px/1.15 "Archivo Narrow",Archivo,sans-serif;overflow-wrap:break-word}
+.brand small{font-weight:500;opacity:.8;font-size:14px}
+.brand.new{background:transparent;color:var(--mute);border:2px dashed var(--line);box-shadow:none;align-items:center;justify-content:center;font-size:17px}
+h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.card{background:var(--card);border-radius:14px;padding:16px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;border-top:4px solid var(--c);transition:transform .15s}
-.card:hover{transform:translateY(-2px)}
-.ico{width:44px;height:44px;border-radius:10px;background:var(--c);color:#fff;display:grid;place-items:center;font:800 20px Archivo;grid-row:span 2}
+.card{background:var(--card);border-radius:14px;padding:16px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;border-top:4px solid var(--c)}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--c);color:var(--t);display:grid;place-items:center;font:800 20px Archivo;grid-row:span 2}
 .card a.t{font-weight:600;font-size:17px;color:var(--ink);text-decoration:none;overflow-wrap:anywhere;line-height:1.3}
 .card a.t:hover{text-decoration:underline}
 .dom{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .desc{grid-column:1/-1;font-size:15px;margin:6px 0 0;overflow-wrap:anywhere}
 .tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.tag{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 10px;cursor:pointer;min-height:0}
-.ops{grid-column:1/-1;display:flex;gap:6px;margin-top:10px;align-items:center}
+.tag{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 10px;min-height:0}
+.ops{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
 .ops button{min-height:38px;padding:0 12px;font-size:14px;background:transparent}
-.ops .cat{margin-right:auto;font-size:13px;color:var(--mute)}
+.ops .cat{margin-right:auto;font-size:13px;color:var(--mute);background:transparent;border:0;padding:0;min-height:0}
 .star.on{color:#c79400;border-color:#c79400}
-.empty{text-align:center;padding:60px 20px;color:var(--mute);background:var(--card);border-radius:14px}
+.empty{text-align:center;padding:50px 20px;color:var(--mute);background:var(--card);border-radius:14px}
 .empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
-@media(max-width:720px){.main{grid-template-columns:minmax(0,1fr)}.tabs{flex-direction:row;overflow-x:auto;position:static;padding-bottom:4px}.tab{flex:none;border-left:0;border-bottom:4px solid var(--c,var(--line));border-radius:10px 10px 0 0}}
+.empty button{margin-top:14px}
 </style>
 <main class="main">
-  <nav class="tabs" id="tabs" aria-label="Categorías"></nav>
-  <section>
-    <div class="note" id="sample" hidden>Estos son enlaces de ejemplo para que veas cómo funciona. <button id="bClr">Borrar ejemplos</button></div>
-    <div class="note" id="ro" hidden>Este navegador no permite guardar datos. Usa Exportar para no perder tus enlaces.</div>
-    <div class="grid" id="grid"></div>
-  </section>
+  <div class="note" id="ro" hidden>No se pudieron guardar los cambios aquí. Usa Exportar para no perder tus enlaces.</div>
+  <div id="view"></div>
 </main>
 
 <style>
 .ov{position:fixed;inset:0;background:rgba(8,10,25,.55);display:grid;place-items:center;padding:16px;z-index:9}
-.ov[hidden]{display:none}
 .dlg{background:var(--bg);border-radius:16px;padding:22px;width:min(560px,100%);max-height:92vh;overflow:auto;display:grid;gap:12px}
 .dlg h2{margin:0;font:700 26px "Archivo Narrow",sans-serif}
 .dlg label{display:grid;gap:4px;font-size:14px;font-weight:600}
@@ -100,18 +94,40 @@ h1{font:700 clamp(34px,6vw,52px)/1.05 "Archivo Narrow",Archivo,sans-serif;margin
 .dlg .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dlg .end{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .dlg .help{font-size:14px;color:var(--mute);margin:0}
-.dlg .msg{font-size:14px;color:var(--co);font-weight:600;min-height:1em;margin:0}
-@media(max-width:600px){.dlg .f2{grid-template-columns:1fr}}
+.dlg .msg{font-size:14px;color:#2335ff;font-weight:600;min-height:1em;margin:0}
+.prev{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:var(--c);color:var(--t);font:700 20px "Archivo Narrow",sans-serif;overflow-wrap:anywhere}
+.prev span{font-size:32px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;min-width:40px;padding:0;font-size:22px;background:var(--card);border-color:var(--line)}
+.chips button.on{outline:3px solid var(--ink);outline-offset:1px}
+.sw button{border-radius:50%;width:38px;height:38px;min-height:38px;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line)}
+.sw input[type=color]{width:44px;height:40px;padding:2px;border-radius:10px}
+.emrow{display:flex;gap:8px;align-items:center}
+.emrow input{width:90px;font-size:24px!important;text-align:center}
+@media(max-width:600px){.dlg .f2{grid-template-columns:1fr}.brands{grid-template-columns:repeat(2,minmax(0,1fr))}.brand{min-height:130px}.brand b{font-size:18px}}
 </style>
+<div class="ov" id="ovBrand" hidden><form class="dlg" id="fBrand">
+  <h2 id="bT">Nueva marca</h2>
+  <div class="prev" id="bPrev"><span></span><b></b></div>
+  <label>Nombre<input id="bN" required placeholder="Ej. Rocoto" autocomplete="off"></label>
+  <div><label for="bE">Emoji</label>
+    <div class="emrow"><input id="bE" maxlength="16" aria-label="Emoji"><span class="help">Escribe o pega cualquier emoji, o elige uno:</span></div>
+  </div>
+  <div class="chips" id="bEms"></div>
+  <div><label>Color</label></div>
+  <div class="chips sw" id="bCols"></div>
+  <p class="msg" id="bM"></p>
+  <div class="end"><button type="button" class="btn-d" id="bDel" hidden>Borrar marca</button><span style="flex:1"></span><button type="button" data-close>Cancelar</button><button class="btn-p" type="submit">Guardar</button></div>
+</form></div>
+
 <div class="ov" id="ovEdit" hidden><form class="dlg" id="fEdit">
   <h2 id="eT">Nuevo enlace</h2>
   <label>Dirección (URL)<input id="eU" required placeholder="https://…" inputmode="url" autocomplete="off"></label>
   <label>Título<input id="eN" placeholder="Si lo dejas vacío uso el dominio"></label>
   <div class="f2">
-    <label>Categoría<input id="eC" list="cats" placeholder="Ej. Trabajo"></label>
+    <label>Marca<select id="eC"></select></label>
     <label>Etiquetas<input id="eG" placeholder="separadas, por, comas"></label>
   </div>
-  <datalist id="cats"></datalist>
   <label>Notas<textarea id="eD" placeholder="Para qué sirve, usuario, recordatorios…"></textarea></label>
   <p class="msg" id="eM"></p>
   <div class="end"><button type="button" data-close>Cancelar</button><button class="btn-p" type="submit">Guardar</button></div>
@@ -119,151 +135,240 @@ h1{font:700 clamp(34px,6vw,52px)/1.05 "Archivo Narrow",Archivo,sans-serif;margin
 
 <div class="ov" id="ovImp" hidden><div class="dlg">
   <h2>Importar enlaces</h2>
-  <p class="help">Sube el archivo de marcadores que exporta tu navegador (Chrome, Edge, Firefox o Safari: Marcadores → Exportar, archivo .html). Las carpetas pasan a ser categorías.</p>
-  <label>Archivo de marcadores<input type="file" id="iF" accept=".html,.htm,.json,.txt"></label>
+  <p class="help">Sube el archivo de marcadores que exporta tu navegador (Marcadores → Exportar, archivo .html) o una copia hecha con Exportar. Las carpetas pasan a ser marcas.</p>
+  <label>Archivo<input type="file" id="iF" accept=".html,.htm,.json,.txt"></label>
   <p class="help">O pega una lista: una dirección por línea. Puedes poner <code>Título | https://…</code></p>
   <label>Lista<textarea id="iT" placeholder="https://ejemplo.com&#10;Mi banco | https://…"></textarea></label>
-  <label>Categoría para la lista<input id="iC" list="cats" placeholder="Sin categoría"></label>
+  <label>Marca para la lista<select id="iC"></select></label>
   <p class="msg" id="iM"></p>
   <div class="end"><button type="button" data-close>Cerrar</button><button class="btn-p" id="iGo" type="button">Agregar lista</button></div>
 </div></div>
 
 <div class="ov" id="ovExp" hidden><div class="dlg">
   <h2>Exportar / copia de seguridad</h2>
-  <p class="help">Tus enlaces se guardan en este navegador. Copia el JSON y guárdalo para pasarlos a otro equipo o tener respaldo: se puede volver a importar aquí.</p>
+  <p class="help">Copia este texto y guárdalo. Con Importar lo puedes cargar en otro equipo, con marcas, emojis y colores.</p>
   <textarea id="xT" readonly style="min-height:200px;font-size:13px"></textarea>
   <p class="msg" id="xM"></p>
-  <div class="end"><button type="button" id="xL">Ver como lista</button><button type="button" id="xJ">Ver como JSON</button><button class="btn-p" type="button" id="xC">Copiar</button><button type="button" data-close>Cerrar</button></div>
+  <div class="end"><button type="button" id="xL">Ver como lista</button><button type="button" id="xJ">Ver como copia</button><button class="btn-p" type="button" id="xC">Copiar</button><button type="button" data-close>Cerrar</button></div>
 </div></div>
 
 <div class="ov" id="ovDel" hidden><div class="dlg">
-  <h2>¿Borrar este enlace?</h2>
+  <h2 id="dT">¿Borrar?</h2>
   <p class="help" id="dN"></p>
-  <div class="end"><button type="button" data-close>Cancelar</button><button class="btn-p" type="button" id="dGo">Borrar</button></div>
+  <div class="end" id="dBtns"></div>
 </div></div>
 
-<script type="application/json" id="data">{"sample":false,"links":[]}</script>
+<script type="application/json" id="data">{"brands":{},"links":[]}</script>
 <script>
 {
+const MODE='web';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S;try{S=JSON.parse($('#data').textContent)}catch(e){S={links:[]}}
-try{const L=JSON.parse(localStorage.getItem('mis-enlaces')||'null');if(L&&Array.isArray(L.links))S=L}catch(e){}
+let S;try{S=JSON.parse($('#data').textContent)}catch(e){S={}}
+if(MODE==='web'){try{const L=JSON.parse(localStorage.getItem('mis-enlaces')||'null');if(L&&Array.isArray(L.links))S=L}catch(e){}}
 if(!Array.isArray(S.links))S.links=[];
-let cur='__all',q='',editId=null,delId=null;
-const PAL=['#2335ff','#e8452c','#0f9d76','#b44be1','#f08a00','#0a8ec2','#d6336c','#5c6b00','#7a4dff','#c2410c'];
-const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
+if(!S.brands||typeof S.brands!=='object')S.brands={};
+if(S.sample){S.links=S.links.filter(l=>!/^s\d$/.test(l.id));S.sample=false}
+const NONE='Sin marca';
+const PAL=['#2335ff','#e8452c','#0f9d76','#b44be1','#f08a00','#0a8ec2','#d6336c','#12131a','#ffd23f','#7a4dff','#5c6b00','#8a5a44','#ff8fa3','#00b3a4'];
+const EMS=['📦','🛒','💰','📊','🧾','📋','🏪','🍔','🍕','☕','🥩','🌶️','🍷','🧑‍🍳','🚚','🏦','💳','📈','💻','📱','🔧','📁','🎯','⭐','🔗','❤️','🏠','✈️'];
+const hashC=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
+const okCol=c=>/^#[0-9a-f]{6}$/i.test(c||'');
+const inkOn=c=>{const n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>155?'#12131a':'#ffffff'};
 const dom=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}};
 const okUrl=u=>/^https?:\/\//i.test(u);
 const norm=u=>{u=String(u||'').trim();if(!u)return'';if(!/^[a-z][a-z0-9+.-]*:/i.test(u))u='https://'+u;return u};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const catOf=l=>l.cat||'Sin categoría';
+const catOf=l=>(l.cat||'').trim()||NONE;
+const B=n=>{const b=S.brands[n]||{};return {name:n,emoji:b.emoji||'🔗',color:okCol(b.color)?b.color:hashC(n)}};
+function ensure(n){n=(n||'').trim()||NONE;if(!S.brands[n])S.brands[n]={emoji:n===NONE?'🔗':'📁',color:hashC(n),at:Date.now()};return n}
+function brandList(){const names=new Set(Object.keys(S.brands));for(const l of S.links)names.add(catOf(l));
+  return [...names].map(n=>({...B(n),n:S.links.filter(l=>catOf(l)===n).length})).sort((a,b)=>a.name===NONE?1:b.name===NONE?-1:a.name.localeCompare(b.name,'es'))}
+let cur=null,q='',art=null,canSave=true,timer=null,editId=null,brandEdit=null,bDraft=null;
+if(location.hash.length>1){try{const h=decodeURIComponent(location.hash.slice(1));if(h==='favoritos')cur='__fav'}catch(e){}}
 
-function cats(){const m=new Map();for(const l of S.links)m.set(catOf(l),(m.get(catOf(l))||0)+1);return [...m].sort((a,b)=>a[0].localeCompare(b[0],'es'))}
-function list(){
-  const t=q.toLowerCase();
-  let r=S.links.filter(l=>cur==='__all'||(cur==='__fav'?l.fav:catOf(l)===cur));
-  if(t)r=r.filter(l=>[l.title,l.url,l.notes,l.cat,(l.tags||[]).join(' ')].join(' ').toLowerCase().includes(t));
-  const s=$('#sort').value;
-  r.sort(s==='az'?(a,b)=>(a.title||'').localeCompare(b.title||'','es'):s==='cat'?(a,b)=>catOf(a).localeCompare(catOf(b),'es')||(a.title||'').localeCompare(b.title||'','es'):(a,b)=>(b.at||0)-(a.at||0));
-  return r;
-}
+function card(l){const b=B(catOf(l)),d=dom(l.url),href=okUrl(l.url)?esc(l.url):'#';
+  return `<article class="card" style="--c:${b.color};--t:${inkOn(b.color)}">
+    <div class="ico" aria-hidden="true">${esc((l.title||d||'?').trim().charAt(0).toUpperCase())}</div>
+    <a class="t" href="${href}" target="_blank" rel="noopener noreferrer">${esc(l.title||d)}</a>
+    <div class="dom">${esc(d)}</div>
+    ${l.notes?`<p class="desc">${esc(l.notes)}</p>`:''}
+    ${(l.tags||[]).length?`<div class="tags">${l.tags.map(g=>`<span class="tag">#${esc(g)}</span>`).join('')}</div>`:''}
+    <div class="ops">${cur&&cur!=='__fav'?'<span class="cat"></span>':`<button class="cat" data-open="${esc(catOf(l))}">${esc(b.emoji+' '+b.name)}</button>`}
+      <button class="star${l.fav?' on':''}" data-fav="${esc(l.id)}" aria-label="Favorito">${l.fav?'★':'☆'}</button>
+      <button data-copy="${esc(l.id)}">Copiar</button>
+      <button data-edit="${esc(l.id)}">Editar</button>
+      <button data-del="${esc(l.id)}">Borrar</button></div>
+  </article>`}
+const match=l=>{const t=q.toLowerCase();return !t||[l.title,l.url,l.notes,catOf(l),(l.tags||[]).join(' ')].join(' ').toLowerCase().includes(t)};
+const sortL=a=>a.sort((x,y)=>(y.fav-x.fav)||(y.at||0)-(x.at||0));
+
 function render(){
-  const cs=cats(),n=S.links.length;
-  if(cur!=='__all'&&cur!=='__fav'&&!cs.some(c=>c[0]===cur))cur='__all';
-  $('#count').textContent=n+(n===1?' enlace':' enlaces')+' · '+cs.length+(cs.length===1?' categoría':' categorías');
-  const tab=(k,label,c,col)=>`<button class="tab${cur===k?' on':''}" data-cat="${esc(k)}" style="--c:${col}"><span>${esc(label)}</span><b>${c}</b></button>`;
-  $('#tabs').innerHTML=tab('__all','Todos',n,'var(--ink)')+tab('__fav','★ Favoritos',S.links.filter(l=>l.fav).length,'#c79400')+cs.map(([c,k])=>tab(c,c,k,hue(c))).join('');
-  $('#cats').innerHTML=cs.map(([c])=>`<option value="${esc(c)}">`).join('');
-  $('#sample').hidden=!S.sample||!n;
-  const r=list();
-  $('#grid').innerHTML=r.length?r.map(l=>{
-    const c=hue(catOf(l)),d=dom(l.url),href=okUrl(l.url)?esc(l.url):'#';
-    return `<article class="card" style="--c:${c}">
-      <div class="ico" aria-hidden="true">${esc((l.title||d||'?').trim().charAt(0).toUpperCase())}</div>
-      <a class="t" href="${href}" target="_blank" rel="noopener noreferrer">${esc(l.title||d)}</a>
-      <div class="dom">${esc(d)}</div>
-      ${l.notes?`<p class="desc">${esc(l.notes)}</p>`:''}
-      ${(l.tags||[]).length?`<div class="tags">${l.tags.map(g=>`<button class="tag" data-tag="${esc(g)}">#${esc(g)}</button>`).join('')}</div>`:''}
-      <div class="ops"><span class="cat">${esc(catOf(l))}</span>
-        <button class="star${l.fav?' on':''}" data-fav="${esc(l.id)}" aria-label="Favorito">${l.fav?'★':'☆'}</button>
-        <button data-copy="${esc(l.id)}">Copiar</button>
-        <button data-edit="${esc(l.id)}">Editar</button>
-        <button data-del="${esc(l.id)}" aria-label="Borrar">Borrar</button></div>
-    </article>`}).join(''):`<div class="empty"><strong>${n?'Nada coincide':'Aún no hay enlaces'}</strong>${n?'Prueba otra búsqueda o categoría.':'Pulsa «+ Nuevo enlace» o importa tus marcadores.'}</div>`;
+  const bl=brandList(),n=S.links.length,top=$('#top');
+  if(cur&&cur!=='__fav'&&!bl.some(b=>b.name===cur))cur=null;
+  $('#bBack').hidden=!cur;
+  if(!cur){
+    top.style.removeProperty('--band');top.style.removeProperty('--bandInk');
+    $('#h1').innerHTML='<span>Mis enlaces</span>';
+    $('#count').textContent=bl.length+(bl.length===1?' marca':' marcas')+' · '+n+(n===1?' enlace':' enlaces');
+    $('#acts').innerHTML='<button class="add" id="aBrand">+ Nueva marca</button><button id="aLink">+ Enlace</button><button id="bImp">Importar</button><button id="bExp">Exportar</button>';
+    $('#q').placeholder='Buscar en todas las marcas…';
+    const favs=S.links.filter(l=>l.fav).length;
+    const tiles=bl.filter(b=>!q||b.name.toLowerCase().includes(q.toLowerCase())).map(b=>`<button class="brand" data-open="${esc(b.name)}" style="--c:${b.color};--t:${inkOn(b.color)}"><span class="em">${esc(b.emoji)}</span><span><b>${esc(b.name)}</b><br><small>${b.n} ${b.n===1?'enlace':'enlaces'}</small></span></button>`).join('');
+    const favTile=favs&&!q?`<button class="brand" data-open="__fav" style="--c:#ffd23f;--t:#12131a"><span class="em">⭐</span><span><b>Favoritos</b><br><small>${favs} ${favs===1?'enlace':'enlaces'}</small></span></button>`:'';
+    let html=`<div class="brands">${favTile}${tiles}${q?'':'<button class="brand new" id="nBrand">+ Nueva marca</button>'}</div>`;
+    if(!bl.length&&!q)html=`<div class="empty"><strong>Crea tu primera marca</strong>Cada marca es un botón con su emoji y color. Dentro guardas sus enlaces.<br><button class="btn-p" id="nBrand2">+ Nueva marca</button></div>`;
+    if(q){const r=sortL(S.links.filter(match));html+=`<h2 class="sec">Enlaces que coinciden (${r.length})</h2>`+(r.length?`<div class="grid">${r.map(card).join('')}</div>`:`<div class="empty"><strong>Nada coincide</strong>Prueba otra palabra.</div>`)}
+    $('#view').innerHTML=html;
+  }else{
+    const fav=cur==='__fav',b=fav?{name:'Favoritos',emoji:'⭐',color:'#ffd23f'}:B(cur);
+    top.style.setProperty('--band',b.color);top.style.setProperty('--bandInk',inkOn(b.color));
+    $('#h1').innerHTML=`<span class="em">${esc(b.emoji)}</span><span>${esc(b.name)}</span>`;
+    const all=S.links.filter(l=>fav?l.fav:catOf(l)===cur);
+    $('#count').textContent=all.length+(all.length===1?' enlace':' enlaces');
+    $('#acts').innerHTML=(fav?'':'<button class="add" id="aLink">+ Nuevo enlace</button><button id="aEditB">Emoji, color y nombre</button>');
+    $('#q').placeholder='Buscar en '+b.name+'…';
+    const r=sortL(all.filter(match));
+    $('#view').innerHTML=r.length?`<div class="grid">${r.map(card).join('')}</div>`:`<div class="empty"><strong>${all.length?'Nada coincide':'Esta marca aún no tiene enlaces'}</strong>${all.length?'Prueba otra palabra.':''}${!all.length&&!fav?'<br><button class="btn-p" id="aLink2">+ Agregar el primero</button>':''}</div>`;
+  }
+  const opts=bl.map(b=>`<option value="${esc(b.name)}">${esc(b.emoji+' '+b.name)}</option>`).join('')+'<option value="__new">+ Nueva marca…</option>';
+  $('#eC').innerHTML=opts;$('#iC').innerHTML=opts;
 }
+function go(b){cur=b;q='';$('#q').value='';render();scrollTo(0,0)}
 
 function save(){
   render();
-  try{localStorage.setItem('mis-enlaces',JSON.stringify(S))}catch(e){$('#ro').hidden=false}
+  if(MODE==='web'){try{localStorage.setItem('mis-enlaces',JSON.stringify(S))}catch(e){$('#ro').hidden=false}return}
+  try{localStorage.setItem('mis-enlaces',JSON.stringify(S))}catch(e){}
+  if(!art||!canSave)return;
+  clearTimeout(timer);timer=setTimeout(pub,900);
+}
+async function pub(){
+  const doc=snap.cloneNode(true);
+  for(const s of doc.querySelectorAll('script:not([data-own])'))s.remove();
+  doc.querySelector('#data').textContent=JSON.stringify(S).replace(/</g,'\\'+'u003c');
+  try{await art.publish('<!DOCTYPE html>\n'+doc.outerHTML)}
+  catch(e){const m=String(e&&(e.code||e.message||e));if(/not_granted|not_writer/.test(m)){canSave=false;$('#ro').hidden=false}}
 }
 
-const open=id=>{$(id).hidden=false;const f=$(id).querySelector('input,textarea,button');f&&f.focus()};
+const open=id=>{$(id).hidden=false;const f=$(id).querySelector('input:not([type=file]),textarea');f&&f.focus()};
 const close=()=>document.querySelectorAll('.ov').forEach(o=>o.hidden=true);
-document.addEventListener('click',e=>{if(e.target.matches('[data-close]')||e.target.classList.contains('ov'))close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
+/* Marca: crear / editar */
+function drawBrand(){
+  const c=bDraft.color;$('#bPrev').style.cssText=`--c:${c};--t:${inkOn(c)}`;
+  $('#bPrev span').textContent=$('#bE').value.trim()||'🔗';$('#bPrev b').textContent=$('#bN').value.trim()||'Nombre de la marca';
+  for(const x of $('#bEms').children)x.classList.toggle('on',x.textContent===$('#bE').value.trim());
+  for(const x of $('#bCols').querySelectorAll('button'))x.classList.toggle('on',x.dataset.c===c);
+  $('#bCustom').value=c;
+}
+function editBrand(name,after){
+  brandEdit=name;const b=name?B(name):{name:'',emoji:EMS[Object.keys(S.brands).length%EMS.length],color:PAL[Object.keys(S.brands).length%PAL.length]};
+  bDraft={color:b.color,after};
+  $('#bT').textContent=name?'Editar marca':'Nueva marca';$('#bN').value=b.name;$('#bE').value=b.emoji;$('#bM').textContent='';
+  $('#bDel').hidden=!name;
+  $('#bEms').innerHTML=EMS.map(e=>`<button type="button" aria-label="Emoji ${e}">${e}</button>`).join('');
+  $('#bCols').innerHTML=PAL.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')+'<input type="color" id="bCustom" aria-label="Otro color">';
+  drawBrand();open('#ovBrand');
+}
+$('#bEms').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#bE').value=b.textContent;drawBrand()}});
+$('#bCols').addEventListener('click',e=>{const b=e.target.closest('button');if(b){bDraft.color=b.dataset.c;drawBrand()}});
+$('#bCols').addEventListener('input',e=>{if(e.target.id==='bCustom'){bDraft.color=e.target.value;drawBrand()}});
+$('#bN').addEventListener('input',drawBrand);$('#bE').addEventListener('input',drawBrand);
+$('#fBrand').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('#bN').value.trim();
+  if(!name){$('#bM').textContent='Ponle un nombre a la marca.';return}
+  if(name!==brandEdit&&brandList().some(b=>b.name.toLowerCase()===name.toLowerCase())){$('#bM').textContent='Ya tienes una marca con ese nombre.';return}
+  const val={emoji:$('#bE').value.trim()||'🔗',color:bDraft.color,at:(S.brands[brandEdit]||{}).at||Date.now()};
+  if(brandEdit&&brandEdit!==name){delete S.brands[brandEdit];for(const l of S.links)if(catOf(l)===brandEdit)l.cat=name===NONE?'':name}
+  S.brands[name]=val;
+  const after=bDraft.after;close();
+  if(cur===brandEdit&&brandEdit)cur=name;
+  save();if(after)after(name);
+});
+$('#bDel').addEventListener('click',()=>{
+  const name=brandEdit,n=S.links.filter(l=>catOf(l)===name).length;close();
+  $('#dT').textContent='¿Borrar la marca '+name+'?';
+  $('#dN').textContent=n?`Tiene ${n} ${n===1?'enlace':'enlaces'}. Puedes pasarlos a «${NONE}» o borrarlos junto con la marca. Esto no se puede deshacer.`:'La marca no tiene enlaces.';
+  $('#dBtns').innerHTML='<button type="button" data-close>Cancelar</button>'+(n&&name!==NONE?'<button type="button" id="dMove">Borrar marca y conservar enlaces</button>':'')+`<button type="button" class="btn-d" id="dAll">${n?'Borrar marca y enlaces':'Borrar marca'}</button>`;
+  open('#ovDel');
+  const done=()=>{delete S.brands[name];close();if(cur===name)cur=null;save()};
+  $('#dAll').onclick=()=>{S.links=S.links.filter(l=>catOf(l)!==name);done()};
+  if($('#dMove'))$('#dMove').onclick=()=>{for(const l of S.links)if(catOf(l)===name)l.cat='';ensure(NONE);done()};
+});
+
+/* Enlaces */
 function edit(id){
   editId=id;const l=S.links.find(x=>x.id===id)||{};
+  if(!id&&!brandList().length)ensure(NONE),render();
   $('#eT').textContent=id?'Editar enlace':'Nuevo enlace';
-  $('#eU').value=l.url||'';$('#eN').value=l.title||'';$('#eC').value=l.cat||(cur.startsWith('__')?'':cur);
-  $('#eG').value=(l.tags||[]).join(', ');$('#eD').value=l.notes||'';$('#eM').textContent='';
+  $('#eU').value=l.url||'';$('#eN').value=l.title||'';
+  $('#eC').value=id?catOf(l):(cur&&cur!=='__fav'?cur:brandList()[0].name);
+  $('#eG').value=(l.tags||[]).join(', ');$('#eD').value=l.notes||'';$('#eM').textContent='';delete $('#eM').dataset.warned;
   open('#ovEdit');
 }
+const pickNew=sel=>{const keep=Object.fromEntries(['eU','eN','eG','eD','iT'].map(k=>[k,$('#'+k).value])),wasEdit=sel.id==='eC',ov=wasEdit?'#ovEdit':'#ovImp';
+  editBrand(null,name=>{open(ov);for(const k in keep)$('#'+k).value=keep[k];sel.value=name})};
+$('#eC').addEventListener('change',e=>{if(e.target.value==='__new'){e.target.value=brandList()[0].name;$('#ovEdit').hidden=true;pickNew(e.target)}});
+$('#iC').addEventListener('change',e=>{if(e.target.value==='__new'){e.target.value=brandList()[0].name;$('#ovImp').hidden=true;pickNew(e.target)}});
 $('#fEdit').addEventListener('submit',e=>{
   e.preventDefault();
   const url=norm($('#eU').value);
   if(!okUrl(url)){$('#eM').textContent='Escribe una dirección que empiece por http:// o https://';return}
   const dup=S.links.find(x=>x.url===url&&x.id!==editId);
-  if(dup&&!$('#eM').dataset.warned){$('#eM').textContent='Ya tienes este enlace guardado como «'+(dup.title||dom(url))+'». Pulsa Guardar otra vez para duplicarlo.';$('#eM').dataset.warned='1';return}
-  delete $('#eM').dataset.warned;
-  const v={url,title:$('#eN').value.trim()||dom(url),cat:$('#eC').value.trim(),tags:$('#eG').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),notes:$('#eD').value.trim()};
+  if(dup&&!$('#eM').dataset.warned){$('#eM').textContent='Ya tienes este enlace en '+catOf(dup)+' como «'+(dup.title||dom(url))+'». Pulsa Guardar otra vez para duplicarlo.';$('#eM').dataset.warned='1';return}
+  const cat=ensure($('#eC').value);
+  const v={url,title:$('#eN').value.trim()||dom(url),cat:cat===NONE?'':cat,tags:$('#eG').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),notes:$('#eD').value.trim()};
   if(editId)Object.assign(S.links.find(x=>x.id===editId),v);
   else S.links.push({id:uid(),fav:false,at:Date.now(),...v});
   close();save();
 });
-
-$('#bAdd').addEventListener('click',()=>edit(null));
-$('#bImp').addEventListener('click',()=>{$('#iM').textContent='';$('#iT').value='';$('#iF').value='';open('#ovImp')});
-$('#q').addEventListener('input',e=>{q=e.target.value;render()});
-$('#sort').addEventListener('change',render);
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){cur=b.dataset.cat;render()}});
-$('#bClr').addEventListener('click',()=>{S.links=S.links.filter(l=>!/^s\d$/.test(l.id));S.sample=false;save()});
-$('#grid').addEventListener('click',async e=>{
+let delId=null;
+$('#view').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.tag){q=d.tag;$('#q').value=q;cur='__all';render()}
+  if(d.open)go(d.open);
+  else if(b.id==='nBrand'||b.id==='nBrand2')editBrand(null,name=>go(name));
+  else if(b.id==='aLink2')edit(null);
   else if(d.fav){const l=S.links.find(x=>x.id===d.fav);l.fav=!l.fav;save()}
   else if(d.edit)edit(d.edit);
-  else if(d.del){delId=d.del;const l=S.links.find(x=>x.id===delId);$('#dN').textContent=(l.title||'')+' — '+l.url;open('#ovDel')}
+  else if(d.del){delId=d.del;const l=S.links.find(x=>x.id===delId);$('#dT').textContent='¿Borrar este enlace?';$('#dN').textContent=(l.title||'')+' — '+l.url;
+    $('#dBtns').innerHTML='<button type="button" data-close>Cancelar</button><button type="button" class="btn-d" id="dLink">Borrar</button>';open('#ovDel');
+    $('#dLink').onclick=()=>{S.links=S.links.filter(x=>x.id!==delId);close();save()}}
   else if(d.copy){const l=S.links.find(x=>x.id===d.copy);try{await navigator.clipboard.writeText(l.url);b.textContent='¡Copiado!'}catch(_){b.textContent='No se pudo'}setTimeout(()=>b.textContent='Copiar',1400)}
 });
-$('#dGo').addEventListener('click',()=>{S.links=S.links.filter(x=>x.id!==delId);close();save()});
+document.addEventListener('click',e=>{if(e.target.matches('[data-close]')||e.target.classList.contains('ov'))close()});
+$('#acts').addEventListener('click',e=>{const id=e.target.closest('button')?.id;
+  if(id==='aBrand')editBrand(null,name=>go(name));
+  else if(id==='aLink')edit(null);
+  else if(id==='aEditB')editBrand(cur);
+  else if(id==='bImp'){$('#iM').textContent='';$('#iT').value='';$('#iF').value='';if(!brandList().length){ensure(NONE);render()}open('#ovImp')}
+  else if(id==='bExp'){$('#xT').value=asJson();$('#xM').textContent='';open('#ovExp')}});
+$('#bBack').addEventListener('click',()=>go(null));
+$('#q').addEventListener('input',e=>{q=e.target.value;render()});
 
-function addMany(items){
+function addMany(items,brands){
+  if(brands)for(const k in brands)if(!S.brands[k])S.brands[k]=brands[k];
   const have=new Set(S.links.map(l=>l.url));let n=0,skip=0,t=Date.now();
-  for(const it of items){const url=norm(it.url);if(!okUrl(url)){continue}if(have.has(url)){skip++;continue}
-    have.add(url);S.links.push({id:uid(),url,title:(it.title||'').trim()||dom(url),cat:(it.cat||'').trim(),tags:it.tags||[],notes:it.notes||'',fav:!!it.fav,at:t++});n++}
-  if(n&&S.sample){S.links=S.links.filter(l=>!/^s\d$/.test(l.id));S.sample=false}
+  for(const it of items){const url=norm(it.url);if(!okUrl(url))continue;if(have.has(url)){skip++;continue}
+    have.add(url);const cat=ensure(it.cat);S.links.push({id:uid(),url,title:(it.title||'').trim()||dom(url),cat:cat===NONE?'':cat,tags:it.tags||[],notes:it.notes||'',fav:!!it.fav,at:it.at||t++});n++}
   save();return `Agregados ${n} enlaces`+(skip?` · ${skip} ya existían y se omitieron`:'');
 }
 function parseBookmarks(html){
-  const doc=new DOMParser().parseFromString(html,'text/html'),out=[];
-  for(const a of doc.querySelectorAll('a[href]')){
-    const path=[];let dl=a.closest('dl');
-    while(dl){const h=dl.previousElementSibling&&dl.previousElementSibling.tagName==='H3'?dl.previousElementSibling:(dl.parentElement&&dl.parentElement.querySelector(':scope > h3'));
-      if(h&&!/^(barra de marcadores|bookmarks bar|bookmarks toolbar|barra de herramientas de marcadores|otros marcadores|other bookmarks|favoritos|favorites bar|barra de favoritos)$/i.test(h.textContent.trim()))path.unshift(h.textContent.trim());
-      dl=dl.parentElement&&dl.parentElement.closest('dl')}
-    out.push({url:a.getAttribute('href'),title:a.textContent,cat:path.join(' / ')});
-  }
+  const doc=new DOMParser().parseFromString(html,'text/html'),out=[],skip=/^(barra de marcadores|bookmarks bar|bookmarks toolbar|barra de herramientas de marcadores|otros marcadores|other bookmarks|favoritos|favorites bar|barra de favoritos|marcadores|bookmarks)$/i;
+  for(const a of doc.querySelectorAll('a[href]')){let cat='';let dl=a.closest('dl');
+    while(dl&&!cat){const h=dl.previousElementSibling&&dl.previousElementSibling.tagName==='H3'?dl.previousElementSibling:(dl.parentElement&&dl.parentElement.querySelector(':scope > h3'));
+      if(h&&!skip.test(h.textContent.trim()))cat=h.textContent.trim();dl=dl.parentElement&&dl.parentElement.closest('dl')}
+    out.push({url:a.getAttribute('href'),title:a.textContent,cat})}
   return out;
 }
 $('#iF').addEventListener('change',async e=>{
-  const f=e.target.files[0];if(!f)return;const txt=await f.text();let items=[];
-  try{
-    if(/^\s*[\[{]/.test(txt)){const j=JSON.parse(txt);items=Array.isArray(j)?j:(j.links||[])}
+  const f=e.target.files[0];if(!f)return;const txt=await f.text();
+  try{let items=[],brands=null;
+    if(/^\s*[\[{]/.test(txt)){const j=JSON.parse(txt);items=Array.isArray(j)?j:(j.links||[]);brands=j.brands}
     else if(/<a\s/i.test(txt))items=parseBookmarks(txt);
-    else items=txt.split(/\r?\n/).map(l=>({url:l}));
-    $('#iM').textContent=items.length?addMany(items):'No encontré enlaces en ese archivo.';
+    else items=txt.split(/\r?\n/).map(l=>({url:l,cat:$('#iC').value}));
+    $('#iM').textContent=items.length?addMany(items,brands):'No encontré enlaces en ese archivo.';
   }catch(_){$('#iM').textContent='No pude leer ese archivo.'}
 });
 $('#iGo').addEventListener('click',()=>{
@@ -272,16 +377,15 @@ $('#iGo').addEventListener('click',()=>{
   $('#iM').textContent=items.length?addMany(items):'Pega al menos una dirección.';
   if(items.length)$('#iT').value='';
 });
-
-const asList=()=>cats().map(([c])=>'## '+c+'\n'+S.links.filter(l=>catOf(l)===c).map(l=>'- '+(l.title||'')+' | '+l.url).join('\n')).join('\n\n');
-const asJson=()=>JSON.stringify({links:S.links.map(({id,...r})=>r)},null,1);
-$('#bExp').addEventListener('click',()=>{$('#xT').value=asJson();$('#xM').textContent='';open('#ovExp')});
+const asList=()=>brandList().map(b=>b.emoji+' '+b.name+'\n'+S.links.filter(l=>catOf(l)===b.name).map(l=>'- '+(l.title||'')+' | '+l.url).join('\n')).join('\n\n');
+const asJson=()=>JSON.stringify({brands:S.brands,links:S.links.map(({id,...r})=>r)},null,1);
 $('#xL').addEventListener('click',()=>$('#xT').value=asList());
 $('#xJ').addEventListener('click',()=>$('#xT').value=asJson());
 $('#xC').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#xT').value);$('#xM').textContent='Copiado. Pégalo en un archivo o nota para guardarlo.'}catch(_){$('#xT').select();$('#xM').textContent='Selecciona el texto y cópialo con Ctrl+C.'}});
 
+for(const l of S.links)ensure(catOf(l));
 render();
-
+if(MODE==='claude'){let tries=0;const hook=()=>{if(window.claude&&window.claude.use){window.claude.use('artifact').then(a=>{art=a}).catch(()=>{})}else if(tries++<40)setTimeout(hook,250)};hook()}
 }
 </script>
 </body>
