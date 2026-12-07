@@ -60,6 +60,10 @@ h1 .em{font-size:.9em;line-height:1}
 .brand .em{font-size:44px;line-height:1}
 .brand b{font:700 21px/1.15 "Archivo Narrow",Archivo,sans-serif;overflow-wrap:break-word}
 .brand small{font-weight:500;opacity:.8;font-size:14px}
+.bw{position:relative;display:grid}
+.bops{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.bops button{min-height:38px;width:38px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.88);color:#12131a;font-size:16px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.bops button:hover{background:#fff}
 .brand.new{background:transparent;color:var(--mute);border:2px dashed var(--line);box-shadow:none;align-items:center;justify-content:center;font-size:17px}
 h2.sec{font:700 24px "Archivo Narrow",sans-serif;margin:34px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
@@ -233,7 +237,7 @@ function render(){
     $('#acts').innerHTML='<button class="add" id="aBrand">+ Nueva marca</button><button id="aLink">+ Enlace</button><button id="bImp">Importar</button><button id="bExp">Exportar</button>';
     $('#q').placeholder='Buscar en todas las marcas…';
     const favs=S.links.filter(l=>l.fav).length;
-    const tiles=bl.filter(b=>!q||b.name.toLowerCase().includes(q.toLowerCase())).map(b=>`<button class="brand" data-open="${esc(b.name)}" style="--c:${b.color};--t:${inkOn(b.color)}"><span class="em">${esc(b.emoji)}</span><span><b>${esc(b.name)}</b><br><small>${b.n} ${b.n===1?'enlace':'enlaces'}</small></span></button>`).join('');
+    const tiles=bl.filter(b=>!q||b.name.toLowerCase().includes(q.toLowerCase())).map(b=>`<div class="bw"><button class="brand" data-open="${esc(b.name)}" style="--c:${b.color};--t:${inkOn(b.color)}"><span class="em">${esc(b.emoji)}</span><span><b>${esc(b.name)}</b><br><small>${b.n} ${b.n===1?'enlace':'enlaces'}</small></span></button><div class="bops"><button data-bedit="${esc(b.name)}" aria-label="Editar ${esc(b.name)}" title="Editar">✏️</button><button data-bdel="${esc(b.name)}" aria-label="Borrar ${esc(b.name)}" title="Borrar">🗑️</button></div></div>`).join('');
     const favTile=favs&&!q?`<button class="brand" data-open="__fav" style="--c:#ffd23f;--t:#12131a"><span class="em">⭐</span><span><b>Favoritos</b><br><small>${favs} ${favs===1?'enlace':'enlaces'}</small></span></button>`:'';
     let html=`<div class="brands">${favTile}${tiles}${q?'':'<button class="brand new" id="nBrand">+ Nueva marca</button>'}</div>`;
     if(!bl.length&&!q)html=`<div class="empty"><strong>Crea tu primera marca</strong>Cada marca es un botón con su emoji y color. Dentro guardas sus enlaces.<br><button class="btn-p" id="nBrand2">+ Nueva marca</button></div>`;
@@ -245,7 +249,7 @@ function render(){
     $('#h1').innerHTML=`<span class="em">${esc(b.emoji)}</span><span>${esc(b.name)}</span>`;
     const all=S.links.filter(l=>fav?l.fav:catOf(l)===cur);
     $('#count').textContent=all.length+(all.length===1?' enlace':' enlaces');
-    $('#acts').innerHTML=(fav?'':'<button class="add" id="aLink">+ Nuevo enlace</button><button id="aEditB">Emoji, color y nombre</button>');
+    $('#acts').innerHTML=(fav?'':'<button class="add" id="aLink">+ Nuevo enlace</button><button id="aEditB">Emoji, color y nombre</button><button id="aDelB">🗑️ Borrar marca</button>');
     $('#q').placeholder='Buscar en '+b.name+'…';
     const r=sortL(all.filter(match));
     $('#view').innerHTML=r.length?`<div class="grid">${r.map(card).join('')}</div>`:`<div class="empty"><strong>${all.length?'Nada coincide':'Esta marca aún no tiene enlaces'}</strong>${all.length?'Prueba otra palabra.':''}${!all.length&&!fav?'<br><button class="btn-p" id="aLink2">+ Agregar el primero</button>':''}</div>`;
@@ -307,8 +311,9 @@ $('#fBrand').addEventListener('submit',e=>{
   if(cur===brandEdit&&brandEdit)cur=name;
   save();if(after)after(name);
 });
-$('#bDel').addEventListener('click',()=>{
-  const name=brandEdit,n=S.links.filter(l=>catOf(l)===name).length;close();
+$('#bDel').addEventListener('click',()=>delBrand(brandEdit));
+function delBrand(name){
+  const n=S.links.filter(l=>catOf(l)===name).length;close();
   $('#dT').textContent='¿Borrar la marca '+name+'?';
   $('#dN').textContent=n?`Tiene ${n} ${n===1?'enlace':'enlaces'}. Puedes pasarlos a «${NONE}» o borrarlos junto con la marca. Esto no se puede deshacer.`:'La marca no tiene enlaces.';
   $('#dBtns').innerHTML='<button type="button" data-close>Cancelar</button>'+(n&&name!==NONE?'<button type="button" id="dMove">Borrar marca y conservar enlaces</button>':'')+`<button type="button" class="btn-d" id="dAll">${n?'Borrar marca y enlaces':'Borrar marca'}</button>`;
@@ -316,7 +321,7 @@ $('#bDel').addEventListener('click',()=>{
   const done=()=>{delete S.brands[name];close();if(cur===name)cur=null;save()};
   $('#dAll').onclick=()=>{S.links=S.links.filter(l=>catOf(l)!==name);done()};
   if($('#dMove'))$('#dMove').onclick=()=>{for(const l of S.links)if(catOf(l)===name)l.cat='';ensure(NONE);done()};
-});
+}
 
 /* Enlaces */
 let lDraft=null;
@@ -356,6 +361,8 @@ let delId=null;
 $('#view').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.open)go(d.open);
+  else if(d.bedit)editBrand(d.bedit);
+  else if(d.bdel)delBrand(d.bdel);
   else if(b.id==='nBrand'||b.id==='nBrand2')editBrand(null,name=>go(name));
   else if(b.id==='aLink2')edit(null);
   else if(d.fav){const l=S.links.find(x=>x.id===d.fav);l.fav=!l.fav;save()}
@@ -370,6 +377,7 @@ $('#acts').addEventListener('click',e=>{const id=e.target.closest('button')?.id;
   if(id==='aBrand')editBrand(null,name=>go(name));
   else if(id==='aLink')edit(null);
   else if(id==='aEditB')editBrand(cur);
+  else if(id==='aDelB')delBrand(cur);
   else if(id==='bImp'){$('#iM').textContent='';$('#iT').value='';$('#iF').value='';if(!brandList().length){ensure(NONE);render()}open('#ovImp')}
   else if(id==='bExp'){$('#xT').value=asJson();$('#xM').textContent='';open('#ovExp')}});
 $('#bBack').addEventListener('click',()=>go(null));
