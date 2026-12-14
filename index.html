@@ -324,6 +324,7 @@ const norm=u=>{u=String(u||'').trim();if(!u)return'';if(!/^[a-z][a-z0-9+.-]*:/i.
 const plural=(n,a,b)=>n+' '+(n===1?a:b);
 const errMsg=e=>{const m=String(e&&(e.message||e.error_description||e)||'');
   if(/Invalid login credentials/i.test(m))return 'Correo o clave incorrectos.';
+  if(/Email not confirmed/i.test(m))return 'Esta cuenta tiene el correo sin confirmar. Pídele al administrador que le asigne la clave de nuevo.';
   if(/duplicate key|unique/i.test(m))return 'Ya existe uno con ese nombre.';
   if(/Failed to fetch|NetworkError/i.test(m))return 'Sin conexión. Revisa el internet e intenta otra vez.';
   if(/row-level security|permission denied/i.test(m))return 'No tienes permiso para hacer esto.';
